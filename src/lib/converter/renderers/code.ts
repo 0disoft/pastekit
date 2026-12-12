@@ -103,7 +103,9 @@ export function createCodeRenderer(
     };
     if (!language || theme === "mono" || policy.capabilities.code === "mono")
       return label + basicCode(plain(), style, format);
-    const key = cache ? JSON.stringify([language, theme, display]) : "";
+    // Shiki does not split lone CR lines. Keep the original text for plain copies.
+    const snippet = display.replace(/\r\n?/g, "\n");
+    const key = cache ? JSON.stringify([language, theme, snippet]) : "";
     const cached = cache?.get(key);
 
     try {
@@ -111,7 +113,7 @@ export function createCodeRenderer(
       if (tokens === undefined) {
         const { highlightSnippet } = await import("../../highlighter/snippet");
         signal?.throwIfAborted();
-        tokens = await highlightSnippet(display, language, dark, signal);
+        tokens = await highlightSnippet(snippet, language, dark, signal);
         signal?.throwIfAborted();
       }
       const html = decorateSnippet(tokens, style, format);

@@ -129,3 +129,23 @@ it("keeps full, escaped output beyond per-block limits", async () => {
     expect(result.html).not.toContain("aria-hidden");
   }
 });
+
+it.each(["// a\rlet b=2\rc()", "// a\r\nlet b=2\rc()\n"])(
+  "numbers and highlights CR-delimited lines without changing the plain source: %j",
+  async (source) => {
+    const options = { lineNumbers: true, highlights: "2" };
+    const result = await convert(source, "code", "javascript", "universal", options);
+    const lf = await convert(
+      source.replace(/\r\n?/g, "\n"),
+      "code",
+      "javascript",
+      "universal",
+      options,
+    );
+    expect(result.text).toBe(source);
+    expect(result.html).toContain("shiki");
+    expect(result.html.match(/aria-hidden="true"/g)).toHaveLength(3);
+    expect(result.html.match(/background-color:#fff1b8/g)).toHaveLength(1);
+    expect(result.html).toBe(lf.html);
+  },
+);
