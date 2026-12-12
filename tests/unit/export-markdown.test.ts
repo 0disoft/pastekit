@@ -20,6 +20,11 @@ function roundtrip(source: string) {
 }
 
 describe("Markdown export", () => {
+  test("keeps a literal exclamation mark immediately before a link", () => {
+    const result = roundtrip("경고\\![문서](https://example.org/)");
+    expect(result.markdown).toContain("경고\\![문서]");
+  });
+
   test.each([
     { type: "paragraph", value: "    들여쓴 일반 문장" },
     { type: "paragraph", value: "\t앞과 뒤에 공백  " },

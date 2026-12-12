@@ -122,6 +122,10 @@ function inlineRun(parts: InlinePart[], inTable: boolean, layer = 0, inBold = fa
       kind === "code" && value
         ? inlineCode(run.map((part) => part.text).join(""), inTable)
         : inlineRun(run, inTable, layer + 1, inBold || (kind === "bold" && Boolean(value)));
+    // A literal ! immediately before a generated link would open an image.
+    if ((kind === "href" || kind === "source") && first.href && result.endsWith("!")) {
+      result = result.slice(0, -1) + "\\!";
+    }
     if (kind === "bold" && value) result += wrapEmphasis(body, "**");
     else if (kind === "italic" && value) {
       const startsInWord =
