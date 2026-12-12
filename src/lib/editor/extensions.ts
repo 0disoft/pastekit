@@ -11,6 +11,7 @@ import { normalizeQuoteStyle } from "#lib/editor/quote-style.ts";
 import { calloutExtensions } from "./callout-extension";
 import { editorialExtensions } from "./editorial-extension";
 import { LinkBox } from "./link-box-extension";
+import { normalizeEditableLinkHref } from "./link";
 import { createCodeBlockHighlightPlugin } from "./code-block-highlight";
 import { normalizeCodeFilename } from "#lib/highlighter/code-block-metadata.ts";
 import { normalizeHighlightLines } from "#lib/highlighter/highlight-lines.ts";
@@ -162,6 +163,10 @@ export function createEditorExtensions() {
       linkOnPaste: true,
       openOnClick: false,
       protocols: ["http", "https", "mailto"],
+      isAllowedUri: (href, { defaultValidate }) =>
+        typeof href === "string" &&
+        defaultValidate(href) &&
+        Boolean(normalizeEditableLinkHref(href)),
       HTMLAttributes: {
         rel: "noopener noreferrer",
         target: "_blank",

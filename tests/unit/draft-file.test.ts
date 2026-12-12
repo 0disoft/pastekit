@@ -105,3 +105,23 @@ it("reads a whitespace-heavy valid JSON file using the file limit", async () => 
   const loaded = await readDraftFile(file(raw), schema);
   expect(loaded.preferences).toEqual(preferences);
 });
+
+it.each([
+  ["ftp://example.org/file", ""],
+  ["tel:12345", ""],
+  ["http://example.org/", "http://example.org/"],
+  ["https://example.org/", "https://example.org/"],
+  ["mailto:hello@example.org", "mailto:hello@example.org"],
+])("applies the editor link policy when rendering draft href %s", async (href, expected) => {
+  const text = schema.text("link", [schema.mark("link", { href })]);
+  const doc = schema.node("doc", null, [schema.node("paragraph", null, [text])]);
+  const backup = createDraftFile(doc.toJSON(), preferences);
+  const loaded = await readDraftFile(file(backup.content), schema);
+  const mark = schema.nodeFromJSON(loaded.document).child(0).child(0).marks[0];
+  if (!mark) throw new Error("Missing draft link mark");
+  expect(mark.type.spec.toDOM?.(mark, true)).toEqual([
+    "a",
+    expect.objectContaining({ href: expected }),
+    0,
+  ]);
+});
