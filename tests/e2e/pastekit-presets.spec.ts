@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import type { Reply } from "../../src/lib/pastekit/conversion-worker";
 import { presetFor } from "../../src/lib/converter/preset";
 
 test(
@@ -71,11 +72,40 @@ test("exports only settings and rejects unsupported JSON before applying", async
 test("uses current code options in worker previews and restores ordinary formatting", async ({
   page,
 }) => {
+  // Observe native worker replies without replacing postMessage or the converter.
+  // The executor can silently render locally after a structured clone failure.
+  await page.addInitScript(() => {
+    window.Worker = class extends Worker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        if (options?.name !== "PasteKit") return;
+        const owner = document.querySelector("dialog[open]") ? "comparison" : "editor";
+        this.addEventListener("message", ({ data }: MessageEvent<Reply>) => {
+          const report = data.report;
+          if (!report || report.html.state === "blocked") return;
+          const { preset, html } = report;
+          if (!preset && html.value.includes('class="shiki ')) {
+            document.documentElement.dataset[owner] = "highlighted";
+          } else if (
+            preset?.code === "mono" &&
+            preset.lineNumbers &&
+            preset.protectIndent &&
+            html.value.includes("\u00a0\u00a0const number = 42;") &&
+            html.value.match(/aria-hidden="true"/g)?.length === 220
+          ) {
+            document.documentElement.dataset[owner] = "numbered";
+          }
+        });
+      }
+    };
+  });
+  const root = page.locator("html");
   await page.goto("../");
   await page.locator("main.ready").getByRole("button", { name: "Code", exact: true }).click();
   const source = "  const number = 42;\n".repeat(220);
   await page.locator("main textarea").first().fill(source);
   await expect(page.locator("article pre.shiki")).toHaveCount(1);
+  await expect(root).toHaveAttribute("data-editor", "highlighted");
   await page.getByText("Output presets").click();
   const modal = page.getByRole("dialog");
   await modal.getByLabel("Line numbers").check();
@@ -86,7 +116,10 @@ test("uses current code options in worker previews and restores ordinary formatt
   await modal.getByLabel("Line numbers").check();
   await modal.getByLabel("Protect indentation").check();
   await expect(modal.locator("article").last().locator("span[aria-hidden=true]")).toHaveCount(220);
+  await expect(root).toHaveAttribute("data-comparison", "numbered");
+  await expect(root).toHaveAttribute("data-editor", "highlighted");
   await modal.getByText("Apply preset").click();
+  await expect(root).toHaveAttribute("data-editor", "numbered");
   await expect(page.locator("article span[aria-hidden=true]")).toHaveCount(220);
   await expect(page.locator("article code")).toHaveJSProperty(
     "textContent",
@@ -99,6 +132,7 @@ test("uses current code options in worker previews and restores ordinary formatt
   await page.getByLabel("Paste destination").selectOption("universal");
   await expect(page.locator("article pre.shiki")).toHaveCount(1);
   await expect(page.locator("article span[aria-hidden=true]")).toHaveCount(0);
+  await expect(root).toHaveAttribute("data-editor", "highlighted");
 });
 
 declare global {
