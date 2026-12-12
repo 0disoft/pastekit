@@ -2,7 +2,7 @@ import type { Token } from "markdown-it";
 import type { parseMarkdown } from "./markdown";
 import type { ConversionOptions, RenderFacts } from "./types";
 import type { OutputProfile } from "./profiles";
-import { correspond } from "../pastekit/locations";
+import { correspond } from "./correspond";
 
 type Document = ReturnType<typeof parseMarkdown>;
 export type RenderCache = {
