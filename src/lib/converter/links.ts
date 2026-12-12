@@ -49,6 +49,7 @@ export function createLinkPolicy(tokens: Token[], baseUrl?: string) {
   const headings = headingTargets(tokens);
   let relative = false;
   function resolve(href: string) {
+    if (!href) return;
     if (/^(?:https?|ftp):\/\//i.test(href)) return new URL(href).hostname ? href : undefined;
     if (/^(?:mailto|tel):./i.test(href)) return href;
     if (href.startsWith("#")) {

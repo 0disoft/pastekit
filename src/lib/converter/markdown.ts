@@ -1,4 +1,5 @@
 import MarkdownIt, { type Token } from "markdown-it";
+import { discardLoginTargets } from "../markdown-link-privacy";
 import { createLinkPolicy } from "./links";
 import type { ConversionDiagnostic, SourceBlock } from "./types";
 
@@ -25,6 +26,7 @@ export function parseMarkdown(
   baseUrl?: string,
 ) {
   const tokens = parser.parse(source, {});
+  for (const token of tokens) if (token.children) discardLoginTargets(token.children);
   const links = createLinkPolicy(tokens, baseUrl);
   const blocks: SourceBlock[] = [];
   const tableIds: string[] = [];

@@ -115,3 +115,36 @@ it("restores old sessions without inventing a base URL", () => {
   expect(parseInput(JSON.stringify(old))).toEqual(old);
   expect(() => parseInput(JSON.stringify({ ...old, baseUrl: 1 }))).toThrow("Invalid session");
 });
+
+it.each(profiles)(
+  "keeps URL login fields out of %s output and link diagnostics",
+  async (profile) => {
+    const host = "account:private-token@example.org/doc";
+    const source = [
+      "[**guide**](https://" + host + ")",
+      "# <http://" + host + ">",
+      "A|B\n---|---\n[spec](//" + host + ")|[download](ftp://" + host + ")",
+    ].join("\n\n");
+    const report = await convert(source, "markdown", "", profile, {
+      baseUrl: "https://example.org/",
+    });
+    const out = availableOutput(report)!;
+    expect(out.text).toContain("guide");
+    expect(out.text).toContain("http://example.org/doc");
+    expect(out.tables).toEqual(["A\tB\nspec\tdownload"]);
+    expect(out.html).not.toContain("href=");
+    expect(report.diagnostics.filter((d) => d.code === "unresolved-link")).toHaveLength(4);
+    expect(JSON.stringify(report)).not.toMatch(/account|private-token/);
+  },
+);
+
+it("preserves mailbox links and @ outside the URL authority", async () => {
+  const report = await convert(
+    "[mail](mailto:editor@example.org) [profile](https://example.org/@editor)",
+    "markdown",
+    "",
+  );
+  const html = availableOutput(report)!.html;
+  expect(html).toContain('href="mailto:editor@example.org"');
+  expect(html).toContain('href="https://example.org/@editor"');
+});
