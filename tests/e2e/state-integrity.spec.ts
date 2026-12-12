@@ -380,3 +380,38 @@ test("restores editor selection and focus after HTML clipboard fallback", async 
   expect(after.payload?.["text/html"]).toContain("<");
   expect(after.payload?.["text/plain"]).toContain("디씨 글쓰기에 코드블록과 서식을 붙여넣는 도구");
 });
+
+test("retry saves the pending edit after an unexpected database close", async ({ page }) => {
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === "content") {
+        IDBObjectStore.prototype.put = put;
+        const db = this.transaction.db;
+        this.transaction.abort();
+        db.close();
+        // Explicit close does not emit the event sent by a forced browser close.
+        db.dispatchEvent(new Event("close"));
+        throw new DOMException("Connection lost", "AbortError");
+      }
+      return put.call(this, value, key);
+    };
+  });
+  await page.goto("./");
+  await waitForEditor(page);
+  await page.locator(".article-editor").click();
+  await page.keyboard.insertText("RECONNECTED_EDIT");
+  const retry = page.getByRole("button", { name: "다시 저장", exact: true });
+  await expect(retry).toBeVisible();
+  expect(await readWorkspaceRaw(page, "content")).not.toContain("RECONNECTED_EDIT");
+  await retry.click();
+  await expect(retry).toBeHidden();
+  await expect.poll(() => readWorkspaceRaw(page, "content")).toContain("RECONNECTED_EDIT");
+  await expect
+    .poll(() => readWorkspaceRecord(page, "drafts", "initial"))
+    .toMatchObject({
+      revision: 1,
+    });
+  await page.reload();
+  await expect(page.locator(".article-editor")).toContainText("RECONNECTED_EDIT");
+});

@@ -131,7 +131,7 @@ function readTabId() {
   }
 }
 
-function openDatabase(factory: IDBFactory) {
+function openDatabase(factory: IDBFactory, onClose: () => void) {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open(draftDatabaseName, 1);
     let blocked = false;
@@ -155,6 +155,7 @@ function openDatabase(factory: IDBFactory) {
       const db = request.result;
       if (blocked) db.close();
       else {
+        db.onclose = onClose;
         db.onversionchange = () => db.close();
         resolve(db);
       }
@@ -163,14 +164,28 @@ function openDatabase(factory: IDBFactory) {
 }
 
 export function createDraftRepository(factory: IDBFactory, legacyStorage?: Storage) {
-  const database = openDatabase(factory);
+  let database: Promise<IDBDatabase> | undefined;
+  let closed = false;
+
+  function invalidate() {
+    database = undefined;
+  }
+
+  function connect() {
+    if (closed) throw new DOMException("Draft repository closed", "InvalidStateError");
+    // Share one open attempt. A forced close invalidates the connection, never replays a write.
+    return (database ??= openDatabase(factory, invalidate).catch((error) => {
+      invalidate();
+      throw error;
+    }));
+  }
 
   async function transact<T>(
     names: string[],
     mode: IDBTransactionMode,
     work: (tx: IDBTransaction) => Promise<T>,
   ) {
-    const db = await database;
+    const db = await connect();
     const tx = db.transaction(names, mode);
     const completed = new Promise<DOMException | undefined>((resolve) => {
       tx.oncomplete = () => resolve(undefined);
@@ -545,7 +560,7 @@ export function createDraftRepository(factory: IDBFactory, legacyStorage?: Stora
 
   return {
     async ready() {
-      await database;
+      await connect();
     },
     initialize,
     list,
@@ -566,7 +581,8 @@ export function createDraftRepository(factory: IDBFactory, legacyStorage?: Stora
     writeCopy,
     dismissInvalidLegacy,
     close: () => {
-      void database.then(
+      closed = true;
+      void database?.then(
         (db) => db.close(),
         () => {},
       );
