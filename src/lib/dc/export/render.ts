@@ -693,6 +693,25 @@ function isOnlyHrefText(text: string, href: string): boolean {
   return normalizedText === href;
 }
 
+// Repeated inline marks share the same contrast search across document blocks.
+const readableColors = new Map<string, string>();
+
+function readableMarkColor(value: string, palette: DocumentPalette, context: RenderContext) {
+  const backdrop = palette.articleBackground;
+  const background = context.background ?? backdrop;
+  const fallback = context.text ?? palette.text;
+  if (value.length + background.length + fallback.length + backdrop.length > 256)
+    return sanitizeReadableTextColor(value, background, fallback, 4.5, backdrop);
+
+  const key = JSON.stringify([value, background, fallback, backdrop]);
+  const cached = readableColors.get(key);
+  if (cached !== undefined) return cached;
+  const color = sanitizeReadableTextColor(value, background, fallback, 4.5, backdrop);
+  if (readableColors.size >= 64) readableColors.clear();
+  readableColors.set(key, color);
+  return color;
+}
+
 function renderTextStyle(
   mark: JSONContent,
   palette: DocumentPalette,
@@ -700,15 +719,7 @@ function renderTextStyle(
 ): Record<string, string | undefined> {
   const attrs = mark.attrs ?? {};
   const color =
-    typeof attrs.color === "string"
-      ? sanitizeReadableTextColor(
-          attrs.color,
-          context.background ?? palette.articleBackground,
-          context.text ?? palette.text,
-          4.5,
-          palette.articleBackground,
-        )
-      : undefined;
+    typeof attrs.color === "string" ? readableMarkColor(attrs.color, palette, context) : undefined;
   const fontFamily =
     typeof attrs.fontFamily === "string" ? safeProseFontFamily(attrs.fontFamily) : undefined;
   const fontSize = typeof attrs.fontSize === "string" ? safeSize(attrs.fontSize, "") : undefined;
