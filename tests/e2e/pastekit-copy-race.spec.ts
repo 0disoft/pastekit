@@ -48,7 +48,9 @@ for (const clear of [false, true]) {
     await field.evaluate((target) => {
       const data = new DataTransfer();
       data.setData("text/plain", document.documentElement.dataset.pendingText ?? "");
-      target.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+      const paste = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, "clipboardData", { value: data });
+      target.dispatchEvent(paste);
     });
     await expect(dialog.locator("li")).toContainText("Matches");
   });
