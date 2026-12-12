@@ -14,11 +14,12 @@ export function codePacks(scope: URL, immutable: Set<string>) {
   const name = "pastekit-code:" + scope.pathname;
   const index = url("offline-code.json");
   const selection = url("offline-pins.json");
-  async function install(shell: Cache) {
+  async function install(shell: Cache, deadline?: AbortSignal) {
+    const timeout = AbortSignal.timeout(8000);
     const response = await fetch(index, {
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(8000),
+      signal: deadline ? AbortSignal.any([deadline, timeout]) : timeout,
     });
     if (!response.ok) throw Error("Code index unavailable");
     const data: CodeManifest = await response.json();

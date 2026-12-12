@@ -15,13 +15,21 @@ const favicon = assets.find(({ path }) => path === "favicon.svg");
 const shellVersion = `<meta name="dc-app-version" content="${version}"`;
 type Route = "" | "legacy/";
 const repairs = new Map<Route, Promise<void>>();
-async function manifest(name: string) {
-  const response = await fetch(appUrl(name), { cache: "no-store" });
+async function manifest(name: string, signal: AbortSignal) {
+  const response = await fetch(appUrl(name), { cache: "no-store", signal });
   if (!response.ok) throw new Error("Offline asset list unavailable");
   return new Set(((await response.json()) as string[]).map(appUrl));
 }
 
-async function populateCache(cache: Cache, route: Route, shell: Response) {
+// Release the shared repair before the page stops waiting for its reply (10 s).
+async function populateCache(
+  cache: Cache,
+  route: Route,
+  existing?: Response,
+  signal = AbortSignal.timeout(8000),
+) {
+  const shell =
+    existing ?? (await fetch(appUrl(route), { cache: "reload", redirect: "error", signal }));
   if (
     !shell.ok ||
     shell.redirected ||
@@ -30,8 +38,8 @@ async function populateCache(cache: Cache, route: Route, shell: Response) {
   )
     throw new Error("Offline shell version mismatch");
   const [optional, legacy] = await Promise.all([
-    manifest("offline-optional.json"),
-    manifest("offline-legacy.json"),
+    manifest("offline-optional.json", signal),
+    manifest("offline-legacy.json", signal),
   ]);
   const cached = new Set((await cache.keys()).map((request) => request.url));
   const required = [...immutableUrls].filter(
@@ -39,11 +47,13 @@ async function populateCache(cache: Cache, route: Route, shell: Response) {
   );
   const urls = required.filter((url) => !cached.has(url));
   if (favicon && !cached.has(appUrl(favicon.path))) urls.push(appUrl(favicon.path));
-  await cache.addAll(urls.map((url) => new Request(url, { cache: "reload", redirect: "error" })));
+  await cache.addAll(
+    urls.map((url) => new Request(url, { cache: "reload", redirect: "error", signal })),
+  );
   if (!route) {
     await cache.put(appUrl("offline-required.json"), Response.json(required));
     // A missing optional catalog must not block the basic offline editor.
-    await packs.install(cache).catch(() => undefined);
+    await packs.install(cache, signal).catch(() => undefined);
   }
   await cache.put(appUrl(route), shell);
 }
@@ -57,8 +67,7 @@ async function install() {
       !!(await caches.match(appUrl("legacy/")));
     const routes: Route[] = legacy ? ["", "legacy/"] : [""];
     for (const route of routes) {
-      const shell = await fetch(appUrl(route), { cache: "reload", redirect: "error" });
-      await populateCache(cache, route, shell);
+      await populateCache(cache, route, undefined, AbortSignal.timeout(30000));
     }
   } catch (error) {
     await caches.delete(cacheName);
@@ -150,12 +159,7 @@ async function checkShell(online: boolean) {
       return true;
   }
   if (!online) return false;
-  const task =
-    repairs.get("") ??
-    (async () => {
-      const page = shell ?? (await fetch(appUrl(""), { cache: "reload", redirect: "error" }));
-      await populateCache(cache, "", page);
-    })().finally(() => repairs.delete(""));
+  const task = repairs.get("") ?? populateCache(cache, "", shell).finally(() => repairs.delete(""));
   repairs.set("", task);
   await task;
   return true;

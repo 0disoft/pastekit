@@ -242,3 +242,46 @@ test(
     await expect(dialog.getByText("Available offline", { exact: true })).toBeVisible();
   },
 );
+
+test(
+  "releases a stalled shell repair before the next online check",
+  { tag: "@pages-smoke" },
+  async ({ page, context, baseURL }) => {
+    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "Requires the offline Pages fixture");
+    await page.goto("../");
+    await expect(page.getByText("Available offline", { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.evaluate(async () => {
+      const cache = await caches.open(
+        (await caches.keys()).find((k) => k.startsWith("dc-code-paste:"))!,
+      );
+      await cache.delete(new URL("offline-required.json", location.href));
+    });
+    const check = () =>
+      page.evaluate(
+        () =>
+          new Promise<boolean>((resolve, reject) => {
+            const channel = new MessageChannel();
+            const timer = setTimeout(
+              () => reject(new Error("Worker did not release the repair")),
+              10000,
+            );
+            channel.port1.onmessage = ({ data }) => {
+              clearTimeout(timer);
+              channel.port1.close();
+              resolve(data);
+            };
+            navigator.serviceWorker.controller!.postMessage(
+              { type: "check-pastekit", online: true },
+              [channel.port2],
+            );
+          }),
+      );
+    await context.addCookies([{ name: "dc-stall-manifest", value: "true", url: page.url() }]);
+    expect(await check()).toBe(false);
+    await context.clearCookies({ name: "dc-stall-manifest" });
+    expect(await check()).toBe(true);
+  },
+);

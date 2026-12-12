@@ -27,6 +27,15 @@ createServer(async (request, response) => {
     response.writeHead(404).end();
     return;
   }
+  if (
+    pathname === prefix + "offline-optional.json" &&
+    request.headers.cookie?.split(/;\s*/).includes("dc-stall-manifest=true")
+  ) {
+    // Send headers but stall the body until the worker cancels the repair.
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.write("[");
+    return;
+  }
   // Some engines emulate offline in the page while service worker fetch still reaches the network.
   if (request.headers.cookie?.split(/;\s*/).includes("dc-test-offline=true")) {
     response.destroy();
