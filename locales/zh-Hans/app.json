@@ -79,5 +79,6 @@
   "colorCode": "语法高亮已启用",
   "monoCode": "正在使用单色代码",
   "unsaved": "关闭前请保存原文。关闭标签页会清除恢复记录。",
-  "cacheBlocked": "此浏览器无法使用离线存储。"
+  "cacheBlocked": "此浏览器无法使用离线存储。",
+  "tools": "更多工具"
 }

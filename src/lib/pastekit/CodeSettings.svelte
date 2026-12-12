@@ -9,7 +9,7 @@
   }: { t: Translate<AppSchema>; mode: Mode; settings: CodeOptions } = $props();
 </script>
 
-<div class="options">
+<div class="options" role="group" aria-label={t("app:codeStyle")}>
   <label>
     {t("settings:theme")}
     <select bind:value={settings.theme}>

@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { FolderOpen, Undo2, Eraser, Download, Table2 } from "@lucide/svelte";
+  import { FolderOpen, Undo2, Eraser } from "@lucide/svelte";
   import type { Translate } from "@0disoft/saylo-core";
   import type { AppSchema } from "../../generated";
   import type { ConversionResult } from "../converter/types";
-  import { saveResult } from "./save";
   let {
     t,
     output,
     busy,
     filled,
+    hasCode,
+    expanded = $bindable(),
     recover = $bindable(),
     open,
     clear,
@@ -19,6 +20,8 @@
     output?: ConversionResult;
     busy: boolean;
     filled: boolean;
+    hasCode: boolean;
+    expanded: boolean;
     recover: boolean;
     open: (files: FileList) => void;
     clear: () => void;
@@ -27,17 +30,6 @@
   } = $props();
   let picker: HTMLInputElement;
   let selection = $state(0);
-  const index = $derived(selection < (output?.tables.length ?? 0) ? selection : 0);
-  let failed = $state(false);
-  function download(kind: "html" | "text") {
-    if (!output || busy) return;
-    try {
-      saveResult(output, kind);
-      failed = false;
-    } catch {
-      failed = true;
-    }
-  }
 </script>
 
 <input
@@ -59,60 +51,50 @@
     </button>{/if}
   {#if undo}<button onclick={undo}><Undo2 size={16} />{t("app:undo")}</button>{/if}
   <label><input autocomplete="off" type="checkbox" bind:checked={recover} />{t("app:recover")}</label>
-  {#if output}
-    <div class="exports">
-      {#if output.tables.length}
-        {@const tables = output.tables}
-        {#if tables.length > 1}
-          <select
-            aria-label={t("app:copyTable")}
-            disabled={busy}
-            value={index}
-            onchange={(event) => (selection = event.currentTarget.selectedIndex)}
-          >
-            {#each tables as _, i}<option value={i}>
-                {t("app:table", { count: i + 1 })}
-              </option>{/each}
-          </select>
-        {/if}
-        <button disabled={busy} onclick={() => copyTable(tables[index])}>
-          <Table2 size={16} />{t("app:copyTable")}
-        </button>
-      {/if}
-      <button disabled={busy} onclick={() => download("text")}>
-        <Download size={15} />{t("app:saveText")}
-      </button>
-      <button disabled={busy} onclick={() => download("html")}>
-        <Download size={15} />{t("app:download")}
-      </button>
-    </div>
+  {#if output || hasCode}
+    <button
+      class="toggle"
+      aria-label={t("app:tools")}
+      aria-expanded={expanded}
+      onclick={() => (expanded = !expanded)}
+    >{t("app:tools")}</button>
   {/if}
 </div>
-{#if failed}<small role="alert">{t("app:downloadError")}</small>{/if}
+{#if expanded && output}
+  {#await import("./ExportTools.svelte") then module}
+    <module.default {t} {output} {busy} {copyTable} bind:selection />
+  {:catch}<small role="alert">{t("app:invalid")}</small>{/await}
+{/if}
 
 <style>
   .tools,
-  .exports,
   label,
   button {
     display: flex;
     align-items: center;
     gap: 5px;
   }
-  .tools,
-  .exports {
+  .tools {
     flex-wrap: wrap;
     color: #525b75;
     font: 500 13px system-ui;
-  }
-  .tools {
     margin-bottom: 8px;
   }
-  .exports {
+  .toggle {
     margin-left: auto;
+    color: #4936c7;
   }
-  button,
-  select {
+  .toggle::after {
+    content: "+";
+    font-size: 16px;
+  }
+  .toggle[aria-expanded="true"] {
+    background: #edeaff;
+  }
+  .toggle[aria-expanded="true"]::after {
+    content: "−";
+  }
+  button {
     font: inherit;
     color: inherit;
     border: 0;
@@ -121,14 +103,9 @@
     border-radius: 7px;
     padding: 8px;
   }
-  button:hover:enabled,
-  select:hover:enabled {
+  button:hover:enabled {
     background: #edeaff;
     color: #4936c7;
-  }
-  button:disabled {
-    opacity: 0.6;
-    cursor: default;
   }
   label {
     cursor: pointer;
@@ -138,9 +115,6 @@
     accent-color: #5544dc;
   }
   @media (max-width: 850px) {
-    .exports {
-      margin-left: 0;
-    }
     button {
       padding: 7px 4px;
     }

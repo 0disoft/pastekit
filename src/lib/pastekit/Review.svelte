@@ -37,6 +37,7 @@
   } = $props();
   const quality = $derived(basis.kind === "rich" ? outputQuality(basis.output) : undefined);
   const guidance = $derived(review && quality ? serviceGuidance(basis.output) : []);
+  let started = $state(false);
   let conversionLimit = $state(25);
   let base = $state("");
   const sampleBase = new URL("https://example.invalid/");
@@ -127,10 +128,25 @@
     </button>{/if}
 {/if}
 {#if review && basis.output.fragments?.length}
-  <Parts {t} output={basis.output} source={basis.source} {baseUrl} {busy} {write} {onedit} />
+  <details class="selection" ontoggle={(event) => { if (event.currentTarget.open) started = true; }}>
+    <summary>{t("compare:parts")}</summary>
+    {#if started}
+      <Parts {t} output={basis.output} source={basis.source} {baseUrl} {busy} {write} {onedit} />
+    {/if}
+  </details>
 {/if}
 
 <style>
+  .selection {
+    margin-top: 12px;
+    border-top: 1px solid #dfe2ec;
+  }
+  summary {
+    padding: 12px 0;
+    cursor: pointer;
+    color: #4936c7;
+    font-weight: 600;
+  }
   .services {
     overflow-wrap: anywhere;
     margin-bottom: 12px;

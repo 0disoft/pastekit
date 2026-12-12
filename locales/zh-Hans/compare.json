@@ -110,5 +110,11 @@
   "status_changed": "更改",
   "status_lost": "丢失",
   "status_unverified": "未验证",
-  "tryPortable": "此环境中部分格式丢失。复制前请与文本优先模式的预览进行比较。"
+  "tryPortable": "此环境中部分格式丢失。复制前请与文本优先模式的预览进行比较。",
+  "priority_content": "正文和链接",
+  "priority_structure": "文档结构",
+  "priority_appearance": "外观差异",
+  "priority_uncertain": "无法判断",
+  "otherRepairs": "其他修复方式",
+  "checkSummary": "{total} 项检查中有 {count} 项不同"
 }

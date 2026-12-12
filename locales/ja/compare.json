@@ -110,5 +110,11 @@
   "status_changed": "変更",
   "status_lost": "消失",
   "status_unverified": "未検証",
-  "tryPortable": "この環境では一部の書式が失われました。コピー前に「テキスト優先」のプレビューと比較してください。"
+  "tryPortable": "この環境では一部の書式が失われました。コピー前に「テキスト優先」のプレビューと比較してください。",
+  "priority_content": "本文とリンク",
+  "priority_structure": "文書構造",
+  "priority_appearance": "見た目の違い",
+  "priority_uncertain": "判定できない項目",
+  "otherRepairs": "その他の修復方法",
+  "checkSummary": "{total} 項目中 {count} 項目に違いがあります"
 }

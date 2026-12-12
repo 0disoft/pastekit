@@ -53,7 +53,8 @@ test(
     const code = "  const x = 1;\n";
     await page.locator("textarea").fill(code);
     await expect(page.locator("article pre.shiki")).toHaveText(code);
-    await page.getByRole("button", { name: "Code settings" }).click();
+    await page.getByRole("button", { name: "More tools" }).click();
+    await expect(page.getByRole("group", { name: "Code settings" })).toBeVisible();
     await page.getByLabel("Line numbers").check();
     await page.getByLabel("Filename", { exact: true }).fill("demo.js");
     await expect(page.locator("article")).toContainText("demo.js");
@@ -173,7 +174,8 @@ test(
     await expect(page.locator("dialog .recent")).toContainText("Python");
     await page.keyboard.press("Escape");
     await language.selectOption("auto");
-    await page.getByRole("button", { name: "Code settings", exact: true }).click();
+    await page.getByRole("button", { name: "More tools", exact: true }).click();
+    await expect(page.getByRole("group", { name: "Code settings" })).toBeVisible();
     await page.getByLabel("Filename", { exact: true }).fill("test.py");
     await page.getByLabel("Highlight lines").fill("2");
     await page.getByLabel("Line numbers").check();
@@ -327,7 +329,12 @@ test("copies individual tables, saves text and ignores IME shortcuts", async ({
   await page.goto("../");
   const editor = page.locator("html[lang=en] textarea");
   await editor.fill("**Title**\n\nA|B\n---|---\n1|2\n\nX|Y\n---|---\n=1+2|");
+  await page.getByRole("button", { name: "More tools", exact: true }).click();
   await page.getByRole("combobox", { name: "Copy table" }).selectOption({ index: 1 });
+  const more = page.getByRole("button", { name: "More tools" });
+  await more.click();
+  await more.click();
+  await expect(page.getByRole("combobox", { name: "Copy table" })).toHaveValue("1");
   await page.getByRole("button", { name: "Copy table" }).click();
   const read = () => page.evaluate(() => navigator.clipboard.readText());
   await expect.poll(read).toBe("X\tY\n'=1+2\t");
@@ -475,6 +482,7 @@ test(
     await expect(field).toHaveValue("https://example.org/docs/api/");
     await expect(page.locator("article a")).toHaveCount(3);
     const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "More tools", exact: true }).click();
     await page.getByRole("button", { name: "Save HTML", exact: true }).click();
     expect(await readFile(await (await download).path(), "utf8")).toContain(
       'href="https://example.org/docs/guide"',
@@ -571,6 +579,9 @@ test("repairs only the selected part from the earlier copy", async ({
   await expect(dialog.locator("details[open] pre")).toHaveText("A|B\n---|---\nx|y");
   await dialog.getByText("Copy label and URL").click();
   await expect.poll(read).toBe("Docs (https://example.org/)");
+  await expect(dialog.getByText("Copy with email borders")).toBeVisible();
+  await expect(dialog.getByText("Copy table as TSV")).toBeHidden();
+  await dialog.getByText("Other repair options").click();
   await dialog.getByText("Copy table as TSV").click();
   await expect.poll(read).toBe("A\tB\nx\ty");
   await dialog.getByText("Copy with email borders").click();
@@ -613,6 +624,7 @@ test("keeps ambiguous tables unassigned and offers manual recovery for relative 
   await page.getByText("Check pasted result", { exact: true }).click();
   await pasteResult(page, html);
   await expect(page.getByText(/location uncertain/)).toBeVisible();
+  await expect(page.locator("dialog .uncertain")).toContainText("Tables and cells");
   await expect(page.getByText("Copy table as TSV")).toHaveCount(0);
   await page.locator("dialog input[type=url]").fill("https://user:pass@example.org/");
   await expect(page.getByText("Copy resolved link")).toHaveCount(0);
@@ -655,6 +667,7 @@ test("reviews current warnings and jumps to the exact source on mobile", async (
   const source = "## 첫째\n\n[missing](../guide)\n\n- one\n- two";
   await editor.fill(source);
   await page.getByText("Review before copying", { exact: true }).click();
+  await page.getByText("Copy selected blocks", { exact: true }).click();
   const review = page.getByRole("dialog");
   await expect(review.getByRole("checkbox")).toHaveCount(3);
   await expect(review.getByRole("button", { name: "Copy HTML" })).toBeDisabled();
@@ -681,6 +694,7 @@ test("copies selected blocks in source order and preserves references on denied 
     .locator("html[lang=en] textarea")
     .fill("# Head\n\nskip me\n\n- [Docs][ref]\n- other\n\n[ref]: https://example.org/guide");
   await page.getByText("Review before copying", { exact: true }).click();
+  await page.getByText("Copy selected blocks", { exact: true }).click();
   const review = page.locator("main > dialog");
   const blocks = review.getByRole("checkbox");
   await blocks.nth(2).check();
@@ -749,6 +763,7 @@ test(
       "[**Go**](#intro) · literal (#intro) · [Site](https://example.org/)\n\n# Intro\n\nPrivate paragraph";
     await page.locator("html[lang=en] textarea").fill(source);
     await page.getByText("Review before copying", { exact: true }).click();
+    await page.getByText("Copy selected blocks", { exact: true }).click();
     const d = page.getByRole("dialog");
     await d.getByRole("checkbox").first().check();
     await expect(d.getByText(/Links to excluded headings/)).toBeVisible();
@@ -801,6 +816,7 @@ test("selects sections, filtered ranges and spreadsheet-safe tables", async ({ p
   ];
   await page.locator("html[lang=en] textarea").fill(content.join("\n\n"));
   await page.getByText("Review before copying", { exact: true }).click();
+  await page.getByText("Copy selected blocks", { exact: true }).click();
   const d = page.locator("main > dialog");
   const boxes = d.getByRole("checkbox");
   await d.getByText("Select section").first().click();
@@ -856,6 +872,10 @@ test(
     await page.getByText("Check pasted result", { exact: true }).click();
     await pasteResult(page, html);
     const dialog = page.getByRole("dialog");
+    await expect(dialog.locator("[data-priority]").first()).toHaveAttribute(
+      "data-priority",
+      "content",
+    );
     const row = dialog.locator(".item").filter({ hasText: "Row 2" });
     await expect(row).toContainText("Line 10–13");
     await expect(row).toContainText("x | y");
@@ -1098,6 +1118,7 @@ test("compares the precise selection and counts separate failed repair attempts"
     .first()
     .fill("first\n\n[Manual](https://example.org/)");
   await page.getByText("Review before copying", { exact: true }).click();
+  await page.getByText("Copy selected blocks", { exact: true }).click();
   const d = page.locator("main > dialog");
   await d.getByRole("checkbox").first().check();
   await d.getByText("Copy text", { exact: true }).click();
@@ -1131,6 +1152,7 @@ test("records an unverified manual selection only after a trusted copy", async (
   await page.goto("../");
   await page.locator("main.ready textarea").first().fill("First\n\nSecond");
   await page.getByText("Review before copying", { exact: true }).click();
+  await page.getByText("Copy selected blocks", { exact: true }).click();
   const dialog = page.locator("main > dialog");
   await dialog.getByRole("checkbox").first().check();
   await dialog.getByText("Copy text", { exact: true }).click();
@@ -1146,6 +1168,7 @@ test("records an unverified manual selection only after a trusted copy", async (
   await expect(dialog.locator("select")).toHaveCount(0);
   await dialog.getByLabel("Close").click();
   await page.getByText("Review before copying", { exact: true }).click();
+  await page.getByText("Copy selected blocks", { exact: true }).click();
   await dialog.getByRole("checkbox").first().check();
   await dialog.getByText("Copy text", { exact: true }).click();
   await manual.getByText("Select all", { exact: true }).click();
@@ -1224,5 +1247,40 @@ test(
     await review.click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(checks).toHaveCount(0);
+  },
+);
+
+test(
+  "keeps direct copy on mobile and preserves a collapsed block selection",
+  { tag: "@pages-smoke" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("../");
+    await page.locator("html[lang=en] main.ready textarea").first().fill("One\n\nTwo");
+    const tools = page.getByRole("button", { name: "More tools" });
+    await expect(tools).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("button", { name: "Save HTML" })).toHaveCount(0);
+    const actions = page.locator("footer .actions");
+    for (const name of ["Copy rich text", "Copy HTML", "Copy text"]) {
+      await expect(actions.getByRole("button", { name, exact: true })).toBeEnabled();
+    }
+    await expect(actions).toBeInViewport({ ratio: 1 });
+    expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await tools.click();
+    await expect(page.getByRole("button", { name: "Save HTML" })).toBeEnabled();
+    await tools.click();
+    await expect(tools).toHaveAttribute("aria-expanded", "false");
+    await page.getByText("Review before copying", { exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    const toggle = dialog.getByText("Copy selected blocks", { exact: true });
+    await expect(toggle).toBeVisible();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+    await toggle.click();
+    await dialog.getByRole("checkbox").first().check();
+    await toggle.click();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+    await toggle.click();
+    await expect(dialog.getByRole("checkbox").first()).toBeChecked();
+    await expect(dialog.getByText("Copy rich text (1)")).toBeEnabled();
   },
 );

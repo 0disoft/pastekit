@@ -110,5 +110,11 @@
   "status_changed": "Changed",
   "status_lost": "Lost",
   "status_unverified": "Unverified",
-  "tryPortable": "Some formatting was lost in this environment. Compare the “Text first” preview before copying."
+  "tryPortable": "Some formatting was lost in this environment. Compare the “Text first” preview before copying.",
+  "priority_content": "Content and links",
+  "priority_structure": "Document structure",
+  "priority_appearance": "Appearance",
+  "priority_uncertain": "Unable to confirm",
+  "otherRepairs": "Other repair options",
+  "checkSummary": "{count} of {total} checks differ"
 }

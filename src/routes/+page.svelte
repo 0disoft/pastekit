@@ -11,7 +11,6 @@
     Eye,
     FileCode2,
     Info,
-    Settings2,
     FileText,
     WandSparkles,
   } from "@lucide/svelte";
@@ -274,28 +273,12 @@
     </label>
   </header>
   <h1>{t("app:title")}</h1>
-  <div class="intro">
-    <p>{t("app:intro")}</p>
-    {#if hasCode}
-      <button
-        class="settings"
-        aria-expanded={expanded}
-        title={t("app:codeStyle")}
-        aria-label={t("app:codeStyle")}
-        onclick={() => (expanded = !expanded)}
-      >
-        <Settings2 size={16} /><b>{t("app:codeStyle")}</b>
-      </button>
-    {/if}
-  </div>
-  {#if hasCode && expanded}
-    {#await feature(import("#lib/pastekit/CodeSettings.svelte"), "settings") then module}
-      <module.default {mode} {t} bind:settings={session.settings} />
-    {:catch}<p>{t("app:invalid")}</p>{/await}
-  {/if}
+  <p class="intro">{t("app:intro")}</p>
   <Tools
     {t}
     {output}
+    {hasCode}
+    bind:expanded
     busy={pending || copying}
     filled={!!source}
     bind:recover={session.recover}
@@ -304,6 +287,11 @@
     undo={session.previous ? () => session.undo() : undefined}
     copyTable={(table) => copy("text", undefined, table)}
   />
+  {#if hasCode && expanded}
+    {#await feature(import("#lib/pastekit/CodeSettings.svelte"), "settings") then module}
+      <module.default {mode} {t} bind:settings={session.settings} />
+    {:catch}<p>{t("app:invalid")}</p>{/await}
+  {/if}
   {#if session.fileError}<p role="alert">{t("app:fileError")}</p>{/if}
   {#if session.storageError}<p role="alert">{t("app:storageError")}</p>{/if}
   {#if mode === "markdown" && (hasRelativeLinks || baseUrl)}
@@ -478,9 +466,9 @@
       />
     {:catch}<p role="alert">{t("app:error")}</p>{/await}
   {/if}
-  <footer>
+  <footer class:available={!!output}>
     <div role="status">
-      {pending && output ? t("app:loading") : clipboard.copied ? t("app:copied") : hint}
+      {pending && output ? t("app:loading") : clipboard.copied ? t("app:copied") : output && profile !== "universal" ? hint : ""}
     </div>
     <div class="actions">
       <button
@@ -506,7 +494,7 @@
     </div>
   </footer>
   <div class="secondary">
-    {#if output && (notes.length || output.fragments?.length)}
+    {#if output && (notes.length || output.fragments?.length || output.rendering?.coloredCode || destinations[profile].group !== "general")}
       <button disabled={pending || copying} onclick={() => (comparing = "review")}>
         {t("app:review")}
       </button>
@@ -610,26 +598,7 @@
     word-break: keep-all;
   }
   .intro {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 38px;
-    margin-bottom: 14px;
-  }
-  .settings {
-    border: 1px solid #dfe2ec;
-    color: #434c68;
-    background: white;
-  }
-  .settings[aria-expanded="true"] {
-    background: #edeaff;
-    color: #4936c7;
-  }
-  @media (max-width: 600px) {
-    .settings b {
-      display: none;
-    }
+    margin-bottom: 16px;
   }
   p {
     margin: 0;
@@ -851,8 +820,11 @@
       font-size: 14px;
     }
     footer {
-      flex-direction: column-reverse;
-      gap: 12px;
+      flex-direction: column;
+      gap: 0;
+    }
+    footer [role="status"]:not(:empty) {
+      margin-bottom: 8px;
     }
     .bar {
       height: 50px;
@@ -870,12 +842,33 @@
       padding: 9px 6px;
     }
     .actions {
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      width: 100%;
+      gap: 5px;
+    }
+    .actions button {
+      min-height: 44px;
+      min-width: 0;
+      overflow-wrap: anywhere;
       justify-content: center;
+    }
+    .actions .primary {
+      font-size: 14px;
     }
     .actions :global(svg),
     .example :global(svg) {
       display: none;
+    }
+  }
+  @media (max-width: 850px) and (min-height: 640px) {
+    footer.available {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+      background: #f6f7fb;
+      box-shadow: 0 -8px 12px #f6f7fb;
     }
   }
 </style>

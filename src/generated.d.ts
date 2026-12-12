@@ -72,6 +72,7 @@ export type AppSchema = {
   "app:table": { count: number | string };
   "app:text": {};
   "app:title": {};
+  "app:tools": {};
   "app:undo": {};
   "app:universal": {};
   "app:unresolved": { count: number | string };
@@ -92,6 +93,7 @@ export type AppSchema = {
   "compare:asUrl": { count: number | string };
   "compare:basis": {};
   "compare:changed": {};
+  "compare:checkSummary": { count: number | string; total: number | string };
   "compare:check_body": {};
   "compare:check_borders": {};
   "compare:check_code": {};
@@ -140,6 +142,7 @@ export type AppSchema = {
   "compare:older": {};
   "compare:olderPart": {};
   "compare:original": {};
+  "compare:otherRepairs": {};
   "compare:partResult": {};
   "compare:partial": {};
   "compare:partialManual": {};
@@ -173,6 +176,10 @@ export type AppSchema = {
   "compare:pickTable": {};
   "compare:plainCopy": {};
   "compare:plainOnly": {};
+  "compare:priority_appearance": {};
+  "compare:priority_content": {};
+  "compare:priority_structure": {};
+  "compare:priority_uncertain": {};
   "compare:recopy": {};
   "compare:repairHint": {};
   "compare:resolved": {};

@@ -222,18 +222,6 @@
     </div>
   {/if}
   {#key basis}
-    {#if basis !== partial}<Review
-        showRisks={!result}
-        {t}
-        {basis}
-        {busy}
-        {location}
-        {repair}
-        {review}
-        {baseUrl}
-        {write}
-        onedit={() => clipboard.reset()}
-      />{/if}
     {#if !review}{#key result}<PasteResults
           {t}
           {basis}
@@ -245,6 +233,18 @@
           {write}
         />
       {/key}{/if}
+    {#if basis !== partial && (review || result)}<Review
+        showRisks={review}
+        {t}
+        {basis}
+        {busy}
+        {location}
+        {repair}
+        {review}
+        {baseUrl}
+        {write}
+        onedit={() => clipboard.reset()}
+      />{/if}
   {/key}
   {#if clipboard.copied}<div class="success" class:review role="status">{t("app:copied")}</div>{/if}
   {#if manual}

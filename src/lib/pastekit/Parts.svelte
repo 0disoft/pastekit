@@ -115,7 +115,6 @@
 </script>
 
 <div class="picker">
-  <h3>{t("compare:parts")}</h3>
   <p>{t("compare:repairHint")}</p>
   <div class="filters">
     <input
@@ -267,10 +266,6 @@
 </div>
 
 <style>
-  h3 {
-    font-size: 15px;
-    margin: 16px 0 6px;
-  }
   p,
   small,
   .count {

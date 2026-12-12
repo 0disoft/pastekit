@@ -52,7 +52,9 @@ test(
     expect(page.workers()).toHaveLength(1);
     // These locale and feature chunks were never requested by this page online.
     await page.getByLabel("Language", { exact: true }).selectOption("ja");
-    await page.getByRole("button", { name: "コード設定" }).click();
+    await page.getByRole("button", { name: "その他のツール" }).click();
+    await expect(page.getByRole("group", { name: "コード設定" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "HTMLを保存" })).toBeEnabled();
     await expect(page.getByRole("combobox", { name: "コードテーマ", exact: true })).toBeVisible();
     await page.getByText("貼り付け結果を確認", { exact: true }).click();
     await expect(page.getByLabel("結果をここに貼り付け")).toBeVisible();

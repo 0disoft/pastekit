@@ -110,5 +110,11 @@
   "status_changed": "변경",
   "status_lost": "손실",
   "status_unverified": "미검증",
-  "tryPortable": "이 환경에서 일부 서식이 사라졌어요. 복사하기 전에 텍스트 중심 미리보기와 비교해 보세요."
+  "tryPortable": "이 환경에서 일부 서식이 사라졌어요. 복사하기 전에 텍스트 중심 미리보기와 비교해 보세요.",
+  "priority_content": "본문과 링크",
+  "priority_structure": "문서 구조",
+  "priority_appearance": "시각적 차이",
+  "priority_uncertain": "판정 보류",
+  "otherRepairs": "다른 복구 방법",
+  "checkSummary": "{total}개 항목 중 {count}개가 달라요"
 }
