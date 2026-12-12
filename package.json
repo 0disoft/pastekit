@@ -1,6 +1,6 @@
 {
   "name": "dc-code-paste",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "private": true,
   "type": "module",
   "imports": {
@@ -16,6 +16,7 @@
     "bench:pastekit": "bun tests/performance/pastekit.ts",
     "test:pastekit": "vitest run tests/unit/convert.test.ts tests/unit/pastekit tests/unit/clipboard",
     "test:compat": "bun tests/compat/verify.ts",
+    "compat:services": "bun tests/compat/service-checks.ts",
     "test": "vitest",
     "test:e2e": "playwright test",
     "test:pages": "playwright test --config playwright.pages.config.ts",

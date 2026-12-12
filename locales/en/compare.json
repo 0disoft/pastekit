@@ -93,5 +93,22 @@
   "fullResult": "Recheck · whole document",
   "counts": "Resolved {resolved} · Remaining {remaining} · New {added}",
   "unchecked": "Insufficient evidence to confirm this repair.",
-  "alternative": "This method failed twice. Try Text first, or copy tables as TSV."
+  "alternative": "This method failed twice. Try Text first, or copy tables as TSV.",
+  "serviceChecks": "Service checks for this content",
+  "client_gmail": "Gmail",
+  "client_googleDocs": "Google Docs",
+  "client_wordWeb": "Word for the web",
+  "client_wordDesktop": "Word desktop",
+  "feature_heading": "Headings",
+  "feature_list": "Lists",
+  "feature_table": "Tables",
+  "feature_link": "Links",
+  "feature_code": "Code",
+  "feature_indent": "Code indentation",
+  "feature_color": "Code colors",
+  "status_kept": "Kept",
+  "status_changed": "Changed",
+  "status_lost": "Lost",
+  "status_unverified": "Unverified",
+  "tryPortable": "Some formatting was lost in this environment. Compare the “Text first” preview before copying."
 }

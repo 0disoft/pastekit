@@ -93,5 +93,22 @@
   "fullResult": "再確認 · 文書全体",
   "counts": "解決 {resolved} 件 · 残り {remaining} 件 · 新規 {added} 件",
   "unchecked": "修復の判定に必要な情報が足りません。",
-  "alternative": "同じ方法で2回失敗しました。テキスト優先か表のTSVコピーを試してください。"
+  "alternative": "同じ方法で2回失敗しました。テキスト優先か表のTSVコピーを試してください。",
+  "serviceChecks": "この文書の要素に関するサービス別検証結果",
+  "client_gmail": "Gmail",
+  "client_googleDocs": "Google Docs",
+  "client_wordWeb": "Web 版 Word",
+  "client_wordDesktop": "デスクトップ版 Word",
+  "feature_heading": "見出し",
+  "feature_list": "リスト",
+  "feature_table": "表",
+  "feature_link": "リンク",
+  "feature_code": "コード",
+  "feature_indent": "コードのインデント",
+  "feature_color": "コードの色",
+  "status_kept": "維持",
+  "status_changed": "変更",
+  "status_lost": "消失",
+  "status_unverified": "未検証",
+  "tryPortable": "この環境では一部の書式が失われました。コピー前に「テキスト優先」のプレビューと比較してください。"
 }

@@ -1,3 +1,13 @@
+import {
+  features,
+  serviceResults,
+  type ServiceTrial,
+  type ServiceResults,
+  type Feature,
+  type Environment,
+} from "./service-results";
+import { services } from "../converter/destinations";
+
 import { policies, type DestinationPolicy } from "../converter/profiles";
 import type { ConversionResult } from "../converter/types";
 
@@ -59,4 +69,49 @@ export function outputQuality(
         output.blocks.filter((b) => b.codeText && /^[ \t]/m.test(b.codeText)).length,
     );
   return { risks, changes };
+}
+
+export const serviceEnvironments = {
+  gmail: ["gmail"],
+  googleDocs: ["googleDocs"],
+  word: ["wordWeb", "wordDesktop"],
+} as const satisfies Record<(typeof services)[number], readonly Environment[]>;
+
+// Report each tested environment separately. Never project round-trip losses
+// onto the receiving editor or infer support from another client.
+export function serviceGuidance(
+  output: ConversionResult,
+  results: ServiceResults = serviceResults,
+) {
+  const service = services.find((id) => id === output.profile);
+  if (!service) return [];
+  const present: Record<Feature, boolean> = {
+    heading: output.blocks.some((b) => b.headingLevel),
+    list: output.blocks.some((b) => b.kind === "ordered_list" || b.kind === "bullet_list"),
+    table: output.stats.tables > 0,
+    link: output.blocks.some((b) => b.links),
+    code: output.stats.codeBlocks > 0,
+    indent: output.blocks.some((b) => b.codeText && /^[ \t]/m.test(b.codeText)),
+    color: !!output.rendering?.coloredCode,
+  };
+  const relevant = features.filter((key) => present[key]);
+  if (!relevant.length) return [];
+  const environments = serviceEnvironments[service];
+  return environments.flatMap((environment) => {
+    const trials: (ServiceTrial | undefined)[] = results[environment].length
+      ? results[environment]
+      : [undefined];
+    return trials.map((trial) => {
+      const rows = relevant.map((feature) => ({
+        feature,
+        status: trial?.outputs.target.pasted[feature] ?? "unverified",
+      }));
+      return {
+        environment,
+        trial,
+        rows,
+        suggestPortable: rows.some((row) => row.status === "lost"),
+      };
+    });
+  });
 }

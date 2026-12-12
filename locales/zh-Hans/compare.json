@@ -93,5 +93,22 @@
   "fullResult": "重新检查 · 整篇文档",
   "counts": "已解决 {resolved} 项 · 剩余 {remaining} 项 · 新增 {added} 项",
   "unchecked": "信息不足，无法确认修复结果。",
-  "alternative": "同一方法已失败两次。请尝试文本优先或将表格复制为 TSV。"
+  "alternative": "同一方法已失败两次。请尝试文本优先或将表格复制为 TSV。",
+  "serviceChecks": "当前文档各项内容的服务验证结果",
+  "client_gmail": "Gmail",
+  "client_googleDocs": "Google Docs",
+  "client_wordWeb": "Word 网页版",
+  "client_wordDesktop": "Word 桌面版",
+  "feature_heading": "标题",
+  "feature_list": "列表",
+  "feature_table": "表格",
+  "feature_link": "链接",
+  "feature_code": "代码",
+  "feature_indent": "代码缩进",
+  "feature_color": "代码颜色",
+  "status_kept": "保留",
+  "status_changed": "更改",
+  "status_lost": "丢失",
+  "status_unverified": "未验证",
+  "tryPortable": "此环境中部分格式丢失。复制前请与文本优先模式的预览进行比较。"
 }

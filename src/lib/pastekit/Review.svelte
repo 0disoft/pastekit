@@ -7,7 +7,7 @@
   import type { Payload } from "./copy-controller.svelte";
   import type { Repair } from "./compare";
 
-  import { outputQuality } from "./quality";
+  import { outputQuality, serviceGuidance } from "./quality";
   import Parts from "./Parts.svelte";
   import { groupDiagnostics } from "./diagnostics";
   import { resolveRelative } from "../converter/links";
@@ -36,6 +36,7 @@
     onedit: () => void;
   } = $props();
   const quality = $derived(basis.kind === "rich" ? outputQuality(basis.output) : undefined);
+  const guidance = $derived(review && quality ? serviceGuidance(basis.output) : []);
   let conversionLimit = $state(25);
   let base = $state("");
   const sampleBase = new URL("https://example.invalid/");
@@ -61,6 +62,26 @@
   const warnings = $derived(conversion.filter((issue) => issue.risk));
 </script>
 
+{#if guidance.length}
+  <section class="services">
+    <h3>{t("compare:serviceChecks")}</h3>
+    {#each guidance as { environment, trial, rows, suggestPortable }}
+      <h4>{t(`compare:client_${environment}` as const)}</h4>
+      {#if trial}
+        <p>{trial.date} · {trial.os} · {trial.browser} · {trial.version} · {trial.pasteOption}</p>
+      {/if}
+      <dl>
+        {#each rows as { feature, status }}
+          <div class:lost={status === "lost"}>
+            <dt>{t(`compare:feature_${feature}` as const)}</dt>
+            <dd>{t(`compare:status_${status}` as const)}</dd>
+          </div>
+        {/each}
+      </dl>
+      {#if suggestPortable}<p>{t("compare:tryPortable")}</p>{/if}
+    {/each}
+  </section>
+{/if}
 {#if quality && showRisks && (quality.risks.length || warnings.length)}
   <section class="forecast">
     <h3>{t("compare:risks")}</h3>
@@ -110,6 +131,37 @@
 {/if}
 
 <style>
+  .services {
+    overflow-wrap: anywhere;
+    margin-bottom: 12px;
+  }
+  .services h4, .services p {
+    margin: 8px 0;
+    font-size: 14px;
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+  }
+  dl div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: #f3f4fa;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .lost {
+    color: #a03516;
+    background: #fff1eb;
+  }
   .forecast {
     background: #fff7e6;
     color: #774214;

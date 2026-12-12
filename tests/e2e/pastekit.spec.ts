@@ -1184,3 +1184,45 @@ test("reviews actual link expansions across destination changes in a worker", as
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText(/Links with an address appended/)).toHaveCount(0);
 });
+
+test(
+  "shows unverified service checks only for relevant rich content",
+  { tag: "@pages-smoke" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    await page.goto("../");
+    const editor = page.locator("html[lang=en] main.ready textarea").first();
+    await editor.fill("## Summary\n\n~~~js\n  return 42;\n~~~");
+    const picker = page.getByLabel("Paste destination");
+    const review = page.getByRole("button", { name: "Review before copying" });
+    const checks = page.getByRole("dialog").locator(".services");
+    await picker.selectOption("word");
+    await expect(page.locator("article pre:not(.shiki)")).toHaveCount(1);
+    await review.click();
+    await expect(checks.locator("h4")).toHaveText(["Word for the web", "Word desktop"]);
+    await expect(checks.locator("dl").first().locator("dt")).toHaveText([
+      "Headings",
+      "Code",
+      "Code indentation",
+    ]);
+    await expect(checks.locator("dd")).toHaveText(Array(6).fill("Unverified"));
+    await expect(checks).not.toContainText("%");
+    expect(await checks.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press("Escape");
+    await picker.selectOption("gmail");
+    await expect(page.locator("article pre.shiki")).toHaveCount(1);
+    await review.click();
+    await expect(checks.locator("h4")).toHaveText(["Gmail"]);
+    await expect(checks.locator("dt")).toHaveText([
+      "Headings",
+      "Code",
+      "Code indentation",
+      "Code colors",
+    ]);
+    await page.keyboard.press("Escape");
+    await picker.selectOption("universal");
+    await review.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(checks).toHaveCount(0);
+  },
+);
