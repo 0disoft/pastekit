@@ -1,0 +1,11 @@
+{
+  "name": "pastekit-editor-fixtures",
+  "private": true,
+  "dependencies": {
+    "medium-editor": "5.23.3",
+    "pell": "1.0.6",
+    "quill": "2.0.3",
+    "tinymce": "8.11.1",
+    "trix": "2.1.21"
+  }
+}

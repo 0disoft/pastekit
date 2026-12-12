@@ -262,6 +262,7 @@ export function highlightCodeTokens(code: string, language: unknown): EditorCode
   const profile = languageDefinition(normalizedLanguage).editor;
   const keywords = profile?.keywords ? keywordSets[profile.keywords] : [];
   const keywordSet = new Set(keywords);
+  if (normalizedLanguage === "fairyc") keywordSet.add("static_assert");
   const keywordRegex = keywords.length
     ? new RegExp(`\\b(${keywords.join("|")})\\b`, profile?.caseInsensitiveKeywords ? "gi" : "g")
     : undefined;
@@ -280,6 +281,33 @@ export function highlightCodeTokens(code: string, language: unknown): EditorCode
       scanMarkdownTokens(line, offset, protectedRanges, tokens);
     }
 
+    if (normalizedLanguage === "fairyc") {
+      scanRegexTokens(
+        line,
+        offset,
+        protectedRanges,
+        /\b(?:static_assert(?=\s*\()|state(?=\s*\{)|(?:cell|map|burn)(?=\s+\w))/g,
+        "keyword",
+        tokens,
+      );
+      scanRegexTokens(
+        line,
+        offset,
+        protectedRanges,
+        /(?<=\b(?:cell|map)\s+|\bmap\s+\w+\s+)(?:bytes20|bytes32|bytes|text|u64)\b/g,
+        "keyword",
+        tokens,
+      );
+    } else if (normalizedLanguage === "browniec") {
+      scanRegexTokens(
+        line,
+        offset,
+        protectedRanges,
+        /\b[A-Za-z_]\w*(?=\s*::)|::|(?<=\.)(?:len|is_some|is_none|is_ok|is_err)\b(?!\s*\()|\bAllocError\b(?=\s*(?:[,>]|[A-Za-z_]))/g,
+        "keyword",
+        tokens,
+      );
+    }
     if (keywordRegex) {
       scanRegexTokens(line, offset, protectedRanges, keywordRegex, "keyword", tokens);
     }

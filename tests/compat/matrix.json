@@ -1,0 +1,1772 @@
+{
+  "prose.universal.pell": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.universal.medium": {
+    "heading": "lost",
+    "bold": "lost",
+    "list": "lost",
+    "body": "kept"
+  },
+  "prose.universal.quill": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.universal.tinymce": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.universal.trix": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.email.pell": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.email.medium": {
+    "heading": "lost",
+    "bold": "lost",
+    "list": "lost",
+    "body": "kept"
+  },
+  "prose.email.quill": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.email.tinymce": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.email.trix": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.document.pell": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.document.medium": {
+    "heading": "lost",
+    "bold": "lost",
+    "list": "lost",
+    "body": "kept"
+  },
+  "prose.document.quill": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.document.tinymce": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.document.trix": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.gmail.pell": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.gmail.medium": {
+    "heading": "lost",
+    "bold": "lost",
+    "list": "lost",
+    "body": "kept"
+  },
+  "prose.gmail.quill": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.gmail.tinymce": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.gmail.trix": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.googleDocs.pell": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.googleDocs.medium": {
+    "heading": "lost",
+    "bold": "lost",
+    "list": "lost",
+    "body": "kept"
+  },
+  "prose.googleDocs.quill": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.googleDocs.tinymce": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.googleDocs.trix": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.word.pell": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.word.medium": {
+    "heading": "lost",
+    "bold": "lost",
+    "list": "lost",
+    "body": "kept"
+  },
+  "prose.word.quill": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.word.tinymce": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "prose.word.trix": {
+    "heading": "kept",
+    "bold": "kept",
+    "list": "kept",
+    "body": "kept"
+  },
+  "developer.universal.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept"
+  },
+  "developer.universal.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable"
+  },
+  "developer.universal.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.universal.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.universal.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.email.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept"
+  },
+  "developer.email.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable"
+  },
+  "developer.email.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.email.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.email.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.document.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept"
+  },
+  "developer.document.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable"
+  },
+  "developer.document.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.document.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.document.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.gmail.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept"
+  },
+  "developer.gmail.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable"
+  },
+  "developer.gmail.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.gmail.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.gmail.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.googleDocs.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept"
+  },
+  "developer.googleDocs.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable"
+  },
+  "developer.googleDocs.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.googleDocs.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.googleDocs.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost"
+  },
+  "developer.word.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted"
+  },
+  "developer.word.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable"
+  },
+  "developer.word.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted"
+  },
+  "developer.word.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted"
+  },
+  "developer.word.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted"
+  },
+  "cells.universal.pell": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "kept",
+    "border": "kept"
+  },
+  "cells.universal.medium": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.universal.quill": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "lost"
+  },
+  "cells.universal.tinymce": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "lost"
+  },
+  "cells.universal.trix": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.email.pell": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "kept",
+    "border": "kept"
+  },
+  "cells.email.medium": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.email.quill": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "lost"
+  },
+  "cells.email.tinymce": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "kept"
+  },
+  "cells.email.trix": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.document.pell": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "kept",
+    "border": "kept"
+  },
+  "cells.document.medium": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.document.quill": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "lost"
+  },
+  "cells.document.tinymce": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "lost"
+  },
+  "cells.document.trix": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.gmail.pell": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "kept",
+    "border": "kept"
+  },
+  "cells.gmail.medium": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.gmail.quill": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "lost"
+  },
+  "cells.gmail.tinymce": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "kept"
+  },
+  "cells.gmail.trix": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.googleDocs.pell": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "kept",
+    "border": "kept"
+  },
+  "cells.googleDocs.medium": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.googleDocs.quill": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "lost"
+  },
+  "cells.googleDocs.tinymce": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "kept"
+  },
+  "cells.googleDocs.trix": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.word.pell": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "kept",
+    "border": "kept"
+  },
+  "cells.word.medium": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "cells.word.quill": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "lost"
+  },
+  "cells.word.tinymce": {
+    "content": "kept",
+    "empty": "kept",
+    "alignment": "lost",
+    "border": "kept"
+  },
+  "cells.word.trix": {
+    "content": "kept",
+    "empty": "lost",
+    "alignment": "uncheckable",
+    "border": "uncheckable"
+  },
+  "answer.universal.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.universal.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "lost"
+  },
+  "answer.universal.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.universal.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.universal.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "kept"
+  },
+  "answer.email.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.email.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "lost"
+  },
+  "answer.email.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.email.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.email.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "kept"
+  },
+  "answer.document.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.document.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "lost"
+  },
+  "answer.document.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.document.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.document.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "kept"
+  },
+  "answer.gmail.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.gmail.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "lost"
+  },
+  "answer.gmail.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.gmail.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.gmail.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "kept"
+  },
+  "answer.googleDocs.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.googleDocs.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "lost"
+  },
+  "answer.googleDocs.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.googleDocs.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.googleDocs.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "kept"
+  },
+  "answer.word.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.word.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "lost"
+  },
+  "answer.word.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.word.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted",
+    "table": "kept",
+    "sections": "kept",
+    "steps": "kept"
+  },
+  "answer.word.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted",
+    "table": "lost",
+    "sections": "lost",
+    "steps": "kept"
+  },
+  "links.universal.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.universal.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "unresolved": "substituted"
+  },
+  "links.universal.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.universal.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.universal.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.email.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.email.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "unresolved": "substituted"
+  },
+  "links.email.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.email.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.email.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.document.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.document.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "unresolved": "substituted"
+  },
+  "links.document.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.document.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.document.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.gmail.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.gmail.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "unresolved": "substituted"
+  },
+  "links.gmail.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.gmail.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.gmail.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.googleDocs.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.googleDocs.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "unresolved": "substituted"
+  },
+  "links.googleDocs.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.googleDocs.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.googleDocs.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.word.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.word.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "unresolved": "substituted"
+  },
+  "links.word.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.word.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "links.word.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "unresolved": "substituted"
+  },
+  "languages.universal.pell": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.universal.medium": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.universal.quill": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.universal.tinymce": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.universal.trix": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.email.pell": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.email.medium": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.email.quill": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.email.tinymce": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.email.trix": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.document.pell": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.document.medium": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.document.quill": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.document.tinymce": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.document.trix": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.gmail.pell": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.gmail.medium": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.gmail.quill": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.gmail.tinymce": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.gmail.trix": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.googleDocs.pell": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.googleDocs.medium": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.googleDocs.quill": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.googleDocs.tinymce": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.googleDocs.trix": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.word.pell": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.word.medium": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.word.quill": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.word.tinymce": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "languages.word.trix": {
+    "unicode": "kept",
+    "imageAlt": "substituted"
+  },
+  "repeated.universal.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept"
+  },
+  "repeated.universal.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost"
+  },
+  "repeated.universal.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.universal.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.universal.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost"
+  },
+  "repeated.email.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept"
+  },
+  "repeated.email.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost"
+  },
+  "repeated.email.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.email.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.email.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost"
+  },
+  "repeated.document.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept"
+  },
+  "repeated.document.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost"
+  },
+  "repeated.document.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.document.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.document.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost"
+  },
+  "repeated.gmail.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept"
+  },
+  "repeated.gmail.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost"
+  },
+  "repeated.gmail.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.gmail.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.gmail.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost"
+  },
+  "repeated.googleDocs.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "kept",
+    "table": "kept"
+  },
+  "repeated.googleDocs.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost"
+  },
+  "repeated.googleDocs.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.googleDocs.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "kept"
+  },
+  "repeated.googleDocs.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "lost",
+    "table": "lost"
+  },
+  "repeated.word.pell": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted",
+    "table": "kept"
+  },
+  "repeated.word.medium": {
+    "code": "lost",
+    "filename": "lost",
+    "indent": "uncheckable",
+    "color": "uncheckable",
+    "table": "lost"
+  },
+  "repeated.word.quill": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted",
+    "table": "kept"
+  },
+  "repeated.word.tinymce": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted",
+    "table": "kept"
+  },
+  "repeated.word.trix": {
+    "code": "kept",
+    "filename": "kept",
+    "indent": "kept",
+    "color": "substituted",
+    "table": "lost"
+  },
+  "mail.universal.pell": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "uncheckable"
+  },
+  "mail.universal.medium": {
+    "bold": "lost",
+    "email": "lost",
+    "paragraphs": "kept",
+    "spacing": "uncheckable"
+  },
+  "mail.universal.quill": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "uncheckable"
+  },
+  "mail.universal.tinymce": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "uncheckable"
+  },
+  "mail.universal.trix": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "lost",
+    "spacing": "uncheckable"
+  },
+  "mail.email.pell": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "kept"
+  },
+  "mail.email.medium": {
+    "bold": "lost",
+    "email": "lost",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.email.quill": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.email.tinymce": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.email.trix": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "lost",
+    "spacing": "uncheckable"
+  },
+  "mail.document.pell": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "kept"
+  },
+  "mail.document.medium": {
+    "bold": "lost",
+    "email": "lost",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.document.quill": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.document.tinymce": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.document.trix": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "lost",
+    "spacing": "uncheckable"
+  },
+  "mail.gmail.pell": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "kept"
+  },
+  "mail.gmail.medium": {
+    "bold": "lost",
+    "email": "lost",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.gmail.quill": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.gmail.tinymce": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.gmail.trix": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "lost",
+    "spacing": "uncheckable"
+  },
+  "mail.googleDocs.pell": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "kept"
+  },
+  "mail.googleDocs.medium": {
+    "bold": "lost",
+    "email": "lost",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.googleDocs.quill": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.googleDocs.tinymce": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.googleDocs.trix": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "lost",
+    "spacing": "uncheckable"
+  },
+  "mail.word.pell": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "kept"
+  },
+  "mail.word.medium": {
+    "bold": "lost",
+    "email": "lost",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.word.quill": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.word.tinymce": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "kept",
+    "spacing": "lost"
+  },
+  "mail.word.trix": {
+    "bold": "kept",
+    "email": "kept",
+    "paragraphs": "lost",
+    "spacing": "uncheckable"
+  },
+  "report.universal.pell": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.universal.medium": {
+    "ordered": "lost",
+    "quote": "lost",
+    "table": "lost"
+  },
+  "report.universal.quill": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.universal.tinymce": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.universal.trix": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "lost"
+  },
+  "report.email.pell": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.email.medium": {
+    "ordered": "lost",
+    "quote": "lost",
+    "table": "lost"
+  },
+  "report.email.quill": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.email.tinymce": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.email.trix": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "lost"
+  },
+  "report.document.pell": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.document.medium": {
+    "ordered": "lost",
+    "quote": "lost",
+    "table": "lost"
+  },
+  "report.document.quill": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.document.tinymce": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.document.trix": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "lost"
+  },
+  "report.gmail.pell": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.gmail.medium": {
+    "ordered": "lost",
+    "quote": "lost",
+    "table": "lost"
+  },
+  "report.gmail.quill": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.gmail.tinymce": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.gmail.trix": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "lost"
+  },
+  "report.googleDocs.pell": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.googleDocs.medium": {
+    "ordered": "lost",
+    "quote": "lost",
+    "table": "lost"
+  },
+  "report.googleDocs.quill": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.googleDocs.tinymce": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.googleDocs.trix": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "lost"
+  },
+  "report.word.pell": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.word.medium": {
+    "ordered": "lost",
+    "quote": "lost",
+    "table": "lost"
+  },
+  "report.word.quill": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.word.tinymce": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "kept"
+  },
+  "report.word.trix": {
+    "ordered": "kept",
+    "quote": "kept",
+    "table": "lost"
+  },
+  "selected.universal.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.universal.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "excluded": "kept"
+  },
+  "selected.universal.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.universal.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.universal.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.email.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.email.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "excluded": "kept"
+  },
+  "selected.email.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.email.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.email.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.document.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.document.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "excluded": "kept"
+  },
+  "selected.document.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.document.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.document.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.gmail.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.gmail.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "excluded": "kept"
+  },
+  "selected.gmail.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.gmail.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.gmail.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.googleDocs.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.googleDocs.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "excluded": "kept"
+  },
+  "selected.googleDocs.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.googleDocs.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.googleDocs.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.word.pell": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.word.medium": {
+    "jump": "lost",
+    "relative": "lost",
+    "excluded": "kept"
+  },
+  "selected.word.quill": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.word.tinymce": {
+    "jump": "kept",
+    "relative": "kept",
+    "excluded": "kept"
+  },
+  "selected.word.trix": {
+    "jump": "lost",
+    "relative": "kept",
+    "excluded": "kept"
+  }
+}

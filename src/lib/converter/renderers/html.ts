@@ -1,0 +1,154 @@
+import type { Token } from "markdown-it";
+import { parser as md, type parseMarkdown } from "../markdown";
+import { createCodeRenderer, fenceOptions } from "./code";
+import type { ConversionDiagnostic, ConversionOptions } from "../types";
+
+import { protectIndent } from "../indent";
+import { policies, type DestinationPolicy } from "../profiles";
+import { linkSuffix, renderPlainText } from "./plain-text";
+
+md.renderer.rules.image = (tokens, i) => md.utils.escapeHtml(tokens[i].content);
+md.renderer.rules.fence = md.renderer.rules.code_block = (tokens, i) =>
+  String(tokens[i].meta?.html ?? "");
+
+const renderers = new WeakMap<DestinationPolicy, typeof md.renderer>();
+function rendererFor(policy: DestinationPolicy) {
+  const existing = renderers.get(policy);
+  if (existing) return existing;
+  const renderer: typeof md.renderer = Object.create(md.renderer);
+  renderer.rules = { ...md.renderer.rules };
+  const { styles, attributes: extra } = policy.presentation;
+  const attributes = new Map<string, string>();
+  const extras = new Map<string, string>();
+  for (const [type, attrs] of Object.entries(extra ?? {})) {
+    extras.set(type, md.renderer.renderAttrs({ attrs: Object.entries(attrs) }));
+  }
+  for (const [type, style] of Object.entries(styles)) {
+    attributes.set(type, (extras.get(type) ?? "") + ' style="' + md.utils.escapeHtml(style) + '"');
+  }
+  if (policy.capabilities.headings === "bold") {
+    renderer.rules.heading_open = (tokens, i) =>
+      "<p" + md.renderer.renderAttrs(tokens[i]) + "><strong>";
+    renderer.rules.heading_close = () => "</strong></p>\n";
+  }
+  if (policy.capabilities.links === "inline-url") {
+    renderer.rules.link_open = () => "";
+    renderer.rules.link_close = (tokens, i, _options, env) => {
+      let start = i - 1;
+      while (start >= 0 && tokens[start].type !== "link_open") start--;
+      if (start < 0) return "";
+      const label = tokens
+        .slice(start + 1, i)
+        .map((t) => t.content)
+        .join("");
+      const href = String(tokens[start].attrGet("href") ?? "");
+      return md.utils.escapeHtml(
+        linkSuffix(label, env?.links instanceof Map ? (env.links.get(href) ?? href) : href),
+      );
+    };
+  }
+  renderer.renderAttrs = (token) => {
+    if (!("type" in token) || typeof token.type !== "string") return md.renderer.renderAttrs(token);
+    const attrs = attributes.get(token.type);
+    if (!attrs) return md.renderer.renderAttrs(token) + (extras.get(token.type) ?? "");
+    if (!token.attrs?.length) return attrs;
+    // Markdown-it emits the alignment before any profile attributes.
+    // Preserve ordering and merge the style instead of emitting it twice.
+    const type = token.type;
+    if (!token.attrs.some(([name]) => name === "style"))
+      return md.renderer.renderAttrs(token) + attrs;
+    const merged = md.renderer.renderAttrs({
+      attrs: token.attrs.map(([name, value]) => [
+        name,
+        name === "style" ? value + ";" + styles[type] : value,
+      ]),
+    });
+    return merged + (extras.get(type) ?? "");
+  };
+  renderers.set(policy, renderer);
+  return renderer;
+}
+
+// Table replacements stay inside the containing quote/list and keep root offsets.
+function renderPart(
+  renderer: typeof md.renderer,
+  tokens: Token[],
+  mode: DestinationPolicy["capabilities"]["tables"],
+) {
+  if (mode === "html") return renderer.render(tokens, md.options, {});
+  let start = 0,
+    html = "";
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].type !== "table_open") continue;
+    html += renderer.render(tokens.slice(start, i), md.options, {});
+    const from = i;
+    while (i < tokens.length && tokens[i].type !== "table_close") i++;
+    start = i + 1;
+    const tables: string[] = [];
+    const plain = renderPlainText(tokens.slice(from, start), tables);
+    const text = mode === "tsv" ? tables[0] : plain.replaceAll("\t", " | ");
+    html += "<pre>" + md.utils.escapeHtml(text) + "</pre>\n";
+  }
+  return html + renderer.render(tokens.slice(start), md.options, {});
+}
+
+// Reuse the plain renderer for structure, including nested tables and quotes.
+// Only the rich representation gets padding. Text and spreadsheet bytes stay stable.
+export function portableHtml(tokens: Token[], links?: ReadonlyMap<string, string>) {
+  if (tokens[0].type === "heading_open" || tokens[0].type === "paragraph_open") {
+    return rendererFor(policies.portable).render(tokens, md.options, { links });
+  }
+  const content = renderPlainText(tokens, [], links, (value, kind) => {
+    const safe = md.utils.escapeHtml(kind === "code" ? protectIndent(value) : value);
+    return kind === "heading_open" ? "<strong>" + safe + "</strong>" : safe;
+  });
+  return '<p style="white-space:pre-wrap;font-family:monospace">' + content + "</p>\n";
+}
+
+export async function renderHtml(
+  { tokens, roots, codeBlocks }: ReturnType<typeof parseMarkdown>,
+  parts: string[],
+  diagnostics: ConversionDiagnostic[],
+  policy: DestinationPolicy,
+  options: ConversionOptions,
+) {
+  const { body } = policy.presentation;
+  const renderer = rendererFor(policy);
+  const renderCode = createCodeRenderer(policy, options, diagnostics);
+  let start = performance.now();
+  // Rendering must never write destination styles or highlighted HTML back
+  // into the parsed document shared by successive or overlapping requests.
+  const rendered = codeBlocks ? tokens.slice() : tokens;
+  if (codeBlocks) {
+    for (const [index, original] of tokens.entries()) {
+      if (original.type !== "fence" && original.type !== "code_block") continue;
+      const token: Token = Object.assign(Object.create(Object.getPrototypeOf(original)), original);
+      rendered[index] = token;
+      const { hint, filename, highlights } = fenceOptions(token.info);
+      const issueStart = diagnostics.length;
+      const html = await renderCode(token.content, hint, filename, highlights);
+      for (let i = issueStart; i < diagnostics.length; i++)
+        if (typeof token.meta?.blockId === "string") diagnostics[i].blockId = token.meta.blockId;
+      token.meta = { ...token.meta, html };
+      if (options.signal && performance.now() - start > 12) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        options.signal.throwIfAborted();
+        start = performance.now();
+      }
+    }
+  }
+  let html = '<div style="' + body + '">';
+  const fragments = roots.map((i, n) => {
+    const start = html.length;
+    const part = rendered.slice(i, roots[n + 1]);
+    html +=
+      policy.capabilities.textContainers &&
+      ["table_open", "blockquote_open", "ordered_list_open", "bullet_list_open"].includes(
+        tokens[i].type,
+      )
+        ? portableHtml(part)
+        : renderPart(renderer, part, policy.capabilities.tables);
+    return { blockId: String(tokens[i].meta!.blockId), start, end: html.length, text: parts[n] };
+  });
+  return { html: html + "</div>", fragments };
+}

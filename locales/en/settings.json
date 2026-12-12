@@ -1,0 +1,16 @@
+{
+  "theme": "Code theme",
+  "mono": "Monochrome",
+  "numbers": "Line numbers",
+  "showFile": "Show filenames",
+  "filename": "Filename",
+  "highlight": "Highlight lines",
+  "find": "Search languages",
+  "searchHint": "Search by language, alias or filename",
+  "recent": "Recent",
+  "all": "All languages",
+  "noMatch": "No matches.",
+  "auto": "From filename",
+  "fileHint": "Choose “From filename” in the language menu to use the file extension.",
+  "fenceHelp": "Set filenames and highlighted lines on the opening fence."
+}

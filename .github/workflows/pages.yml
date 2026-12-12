@@ -36,6 +36,8 @@ jobs:
 
       - name: Check Svelte
         run: bun run check
+      - name: Verify Saylo types
+        run: bun run i18n:types && git diff --exit-code -- src/generated.d.ts
 
       - name: Check TypeScript 7
         run: bun run typecheck:go

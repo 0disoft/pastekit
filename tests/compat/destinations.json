@@ -1,0 +1,252 @@
+{
+  "universal.pell": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "universal.medium": {
+    "content": true,
+    "heading": "other",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "other",
+    "code": false,
+    "indent": true
+  },
+  "universal.quill": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "other",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "universal.tinymce": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "universal.trix": {
+    "content": true,
+    "heading": "bold",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "separators",
+    "code": true,
+    "indent": true
+  },
+  "gmail.pell": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "gmail.medium": {
+    "content": true,
+    "heading": "other",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "other",
+    "code": false,
+    "indent": true
+  },
+  "gmail.quill": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "other",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "gmail.tinymce": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "gmail.trix": {
+    "content": true,
+    "heading": "bold",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "separators",
+    "code": true,
+    "indent": true
+  },
+  "googleDocs.pell": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "googleDocs.medium": {
+    "content": true,
+    "heading": "other",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "other",
+    "code": false,
+    "indent": true
+  },
+  "googleDocs.quill": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "other",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "googleDocs.tinymce": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "googleDocs.trix": {
+    "content": true,
+    "heading": "bold",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "separators",
+    "code": true,
+    "indent": true
+  },
+  "word.pell": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "word.medium": {
+    "content": true,
+    "heading": "other",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "other",
+    "code": false,
+    "indent": true
+  },
+  "word.quill": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "other",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "word.tinymce": {
+    "content": true,
+    "heading": "heading",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "cells",
+    "code": true,
+    "indent": true
+  },
+  "word.trix": {
+    "content": true,
+    "heading": "bold",
+    "link": "anchor",
+    "list": "nested",
+    "quote": "quote",
+    "table": "separators",
+    "code": true,
+    "indent": true
+  },
+  "portable.pell": {
+    "content": true,
+    "heading": "bold",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "separators",
+    "code": true,
+    "indent": true
+  },
+  "portable.medium": {
+    "content": true,
+    "heading": "other",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "other",
+    "code": false,
+    "indent": true
+  },
+  "portable.quill": {
+    "content": true,
+    "heading": "bold",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "separators",
+    "code": true,
+    "indent": true
+  },
+  "portable.tinymce": {
+    "content": true,
+    "heading": "bold",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "separators",
+    "code": true,
+    "indent": true
+  },
+  "portable.trix": {
+    "content": true,
+    "heading": "bold",
+    "link": "url",
+    "list": "marker",
+    "quote": "marker",
+    "table": "separators",
+    "code": true,
+    "indent": true
+  }
+}

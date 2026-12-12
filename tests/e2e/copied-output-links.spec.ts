@@ -52,9 +52,13 @@ for (const mobile of [false, true]) {
         ].join("\n"),
       );
     await reviewAndReplaceMarkdown(page);
-    await editor.locator(":scope > p").first().click();
-    await page.keyboard.press("Home");
-    await page.keyboard.press("Shift+End");
+    // Markdown replacement can restore the caret on the next animation frame.
+    await expect(async () => {
+      await editor.locator(":scope > p").first().click();
+      await page.keyboard.press("Home");
+      await page.keyboard.press("Shift+End");
+      expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("공개 주장");
+    }).toPass({ timeout: 5000 });
     await page
       .getByRole("toolbar", { name: "선택한 글자 도구", exact: true })
       .getByRole("button", { name: "문장 출처 연결", exact: true })

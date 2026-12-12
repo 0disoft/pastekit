@@ -11,31 +11,49 @@ const immutableUrls = new Set(immutable.map(({ path }) => appUrl(path)));
 const immutablePath = new URL("_app/immutable/", scope).pathname;
 const favicon = assets.find(({ path }) => path === "favicon.svg");
 const shellVersion = `<meta name="dc-app-version" content="${version}"`;
-let repairing: Promise<void> | undefined;
+type Route = "" | "legacy/";
+const repairs = new Map<Route, Promise<void>>();
+async function manifest(name: string) {
+  const response = await fetch(appUrl(name), { cache: "no-store" });
+  if (!response.ok) throw new Error("Offline asset list unavailable");
+  return new Set(((await response.json()) as string[]).map(appUrl));
+}
 
-async function populateCache(cache: Cache, shell: Response) {
+async function populateCache(cache: Cache, route: Route, shell: Response) {
   if (
     !shell.ok ||
     shell.redirected ||
     !shell.headers.get("content-type")?.includes("text/html") ||
     !(await shell.clone().text()).includes(shellVersion)
   )
-    throw new Error("Offline shell does not match the worker build");
-  const manifest = await fetch(appUrl("offline-optional.json"), { cache: "no-store" });
-  if (!manifest.ok) throw new Error("Offline asset list is unavailable");
-  const optional = new Set<string>(((await manifest.json()) as string[]).map(appUrl));
-  const urls = [...immutableUrls].filter((url) => !optional.has(url));
-  if (favicon) urls.push(appUrl(favicon.path));
+    throw new Error("Offline shell version mismatch");
+  const [optional, legacy] = await Promise.all([
+    manifest("offline-optional.json"),
+    manifest("offline-legacy.json"),
+  ]);
+  const cached = new Set((await cache.keys()).map((request) => request.url));
+  const required = [...immutableUrls].filter(
+    (url) => !optional.has(url) && (route || !legacy.has(url)),
+  );
+  const urls = required.filter((url) => !cached.has(url));
+  if (favicon && !cached.has(appUrl(favicon.path))) urls.push(appUrl(favicon.path));
   await cache.addAll(urls.map((url) => new Request(url, { cache: "reload", redirect: "error" })));
-  // A cached shell signals that its startup assets are ready.
-  await cache.put(scope.href, shell);
+  if (!route) await cache.put(appUrl("offline-required.json"), Response.json(required));
+  await cache.put(appUrl(route), shell);
 }
 
 async function install() {
   const cache = await caches.open(cacheName);
   try {
-    const shell = await fetch(scope.href, { cache: "reload", redirect: "error" });
-    await populateCache(cache, shell);
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const legacy =
+      clients.some((client) => new URL(client.url).pathname === scope.pathname + "legacy/") ||
+      !!(await caches.match(appUrl("legacy/")));
+    const routes: Route[] = legacy ? ["", "legacy/"] : [""];
+    for (const route of routes) {
+      const shell = await fetch(appUrl(route), { cache: "reload", redirect: "error" });
+      await populateCache(cache, route, shell);
+    }
   } catch (error) {
     await caches.delete(cacheName);
     throw error;
@@ -54,17 +72,18 @@ function openCache() {
   return caches.open(cacheName).catch(() => undefined);
 }
 
-async function navigation(request: Request) {
+async function navigation(request: Request, route: Route) {
   const cache = await openCache();
-  const cached = await cache?.match(scope.href).catch(() => undefined);
+  const cached = await cache?.match(appUrl(route)).catch(() => undefined);
   if (cached) return { response: cached };
 
   const response = await fetch(request);
   if (cache && response.ok && !response.redirected) {
-    repairing ??= populateCache(cache, response.clone()).finally(() => {
-      repairing = undefined;
-    });
-    return { response, repair: repairing };
+    const repair =
+      repairs.get(route) ??
+      populateCache(cache, route, response.clone()).finally(() => repairs.delete(route));
+    repairs.set(route, repair);
+    return { response, repair };
   }
   return { response };
 }
@@ -76,7 +95,8 @@ async function cachedAsset(request: Request) {
 
 async function immutableAsset(request: Request) {
   const cache = await openCache();
-  const cached = await cache?.match(request).catch(() => undefined);
+  // Module requests can carry Origin even when cache.addAll did not. Only hashed, same-origin assets are invariant.
+  const cached = await cache?.match(request, { ignoreVary: true }).catch(() => undefined);
   if (cached) return cached;
 
   if (!immutableUrls.has(request.url)) {
@@ -87,7 +107,7 @@ async function immutableAsset(request: Request) {
     if (previous) {
       const response = await caches
         .open(previous)
-        .then((cache) => cache.match(request))
+        .then((cache) => cache.match(request, { ignoreVary: true }))
         .catch(() => undefined);
       if (response) return response;
     }
@@ -108,9 +128,41 @@ async function immutableAsset(request: Request) {
   return response;
 }
 
+// Activation alone does not guarantee the cache survived storage eviction.
+// Check the active generation, including lazy translations and the conversion worker.
+async function checkShell(online: boolean) {
+  await repairs.get("");
+  const cache = await caches.open(cacheName);
+  const shell = await cache.match(appUrl(""));
+  const manifest = await cache.match(appUrl("offline-required.json"));
+  if (shell && manifest) {
+    const urls = new Set((await cache.keys()).map((request) => request.url));
+    const required: unknown = await manifest.json();
+    if (Array.isArray(required) && required.length && required.every((url) => urls.has(url)))
+      return true;
+  }
+  if (!online) return false;
+  const task =
+    repairs.get("") ??
+    (async () => {
+      const page = shell ?? (await fetch(appUrl(""), { cache: "reload", redirect: "error" }));
+      await populateCache(cache, "", page);
+    })().finally(() => repairs.delete(""));
+  repairs.set("", task);
+  await task;
+  return true;
+}
+
 self.addEventListener("install", (event) => event.waitUntil(install()));
 self.addEventListener("activate", (event) => event.waitUntil(activate()));
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "check-pastekit" && event.ports[0]) {
+    event.waitUntil(
+      checkShell(event.data.online === true)
+        .catch(() => false)
+        .then((ok) => event.ports[0].postMessage(ok)),
+    );
+  }
   if (event.data === "activate-saved-update") event.waitUntil(self.skipWaiting());
 });
 self.addEventListener("fetch", (event) => {
@@ -118,8 +170,11 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== scope.origin) return;
-  if (request.mode === "navigate" && url.pathname === scope.pathname) {
-    const result = navigation(request);
+  if (
+    request.mode === "navigate" &&
+    (url.pathname === scope.pathname || url.pathname === scope.pathname + "legacy/")
+  ) {
+    const result = navigation(request, url.pathname === scope.pathname ? "" : "legacy/");
     event.respondWith(result.then(({ response }) => response));
     event.waitUntil(
       result

@@ -1,836 +1,1033 @@
 <script lang="ts">
-    import { onMount, setContext, tick, untrack } from "svelte";
-    import { dev } from "$app/env";
-    import { resolve } from "$app/paths";
-    import type { PaletteBlockKind } from "#lib/editor/block-inspector.ts";
-    import type { ReadingPassage } from "#lib/editor/reading-path.ts";
-    import type { EmphasisPassage } from "#lib/editor/emphasis-review.ts";
-    import type { RelationAnchor } from "#lib/editor/sentence-relations.ts";
-    import { createWorkspaceState } from "#lib/state/workspace.svelte.ts";
-    import { createWorkspaceView } from "#lib/state/workspace-view.svelte.ts";
-    import { WORKSPACE_CONTEXT_KEY } from "#lib/state/workspace-context.ts";
-    import StoragePanel from "#lib/components/StoragePanel.svelte";
-    import MarkdownPanel from "#lib/components/MarkdownPanel.svelte";
-    import LLMPanel from "#lib/components/LLMPanel.svelte";
-    import AiCandidateReview from "#lib/components/AiCandidateReview.svelte";
-    import TopBar from "#lib/components/TopBar.svelte";
-    import BlockSidebar from "#lib/components/BlockSidebar.svelte";
-    import InspectorPanel from "#lib/components/InspectorPanel.svelte";
-    import EditorCanvas from "#lib/components/EditorCanvas.svelte";
-    import PreviewCanvas from "#lib/components/PreviewCanvas.svelte";
-    import CopyRecovery from "#lib/components/CopyRecovery.svelte";
-    import MarkdownExportDialog from "#lib/components/MarkdownExportDialog.svelte";
-    import WritingPurposeDialog from "#lib/components/WritingPurposeDialog.svelte";
-    import ThoughtFragmentsDialog from "#lib/components/ThoughtFragmentsDialog.svelte";
-    import { relationFreeDocument } from "#lib/editor/relation-free-document.ts";
-    import type { MarkdownApplyMode } from "#lib/editor/markdown-import-validation.ts";
-    import { isComposingKeyEvent } from "#lib/editor/keyboard-shortcuts.ts";
-    import { activateOfflineUpdate, observeOfflineApp } from "#lib/state/offline-app.ts";
+  import { onMount, onDestroy } from "svelte";
+  import { resolve } from "$app/paths";
+  import { dev } from "$app/env";
+  import {
+    ClipboardCopy,
+    CodeXml,
+    Type,
+    Languages,
+    Files,
+    Eye,
+    FileCode2,
+    Info,
+    Settings2,
+    FileText,
+    WandSparkles,
+  } from "@lucide/svelte";
+  import { createI18n } from "@0disoft/saylo-core";
+  import { createSvelteStore } from "@0disoft/saylo-svelte";
+  import { connectDev } from "@0disoft/saylo-vite/client";
+  import {
+    initialCatalogs,
+    catalogSource,
+    initialLocale,
+    initialNamespaces,
+    timeZone,
+  } from "virtual:saylo/lazy";
+  import type { AppSchema } from "../generated";
+  import type { PartialCopy } from "#lib/pastekit/comparison/recheck.ts";
+  import { transfer, partTransfer, fitsHistory, type Transfer } from "#lib/pastekit/transfer.ts";
+  import { recentChoices } from "#lib/pastekit/recent.ts";
+  import Tools from "#lib/pastekit/Tools.svelte";
+  import type { Input } from "#lib/pastekit/input.ts";
+  import { locales, preferredLocale } from "#lib/pastekit/locales.ts";
+  import { type OutputProfile, type Mode } from "#lib/converter/index.ts";
+  import { profiles, baseProfiles, services, bodyStyles } from "#lib/converter/destinations.ts";
+  import { checkShell, observeOfflineApp } from "#lib/offline-app.ts";
+  import { saveSource } from "#lib/pastekit/save.ts";
+  import { documentBase } from "#lib/converter/links.ts";
+  import type { CodeOptions } from "#lib/converter/types.ts";
+  import { CopyController, type CopyKind } from "#lib/pastekit/copy-controller.svelte.ts";
+  import { ConversionController } from "#lib/pastekit/conversion-controller.svelte.ts";
+  import { groupDiagnostics } from "#lib/pastekit/diagnostics.ts";
 
-    const workspace = createWorkspaceState();
-    let offlineReady = $state(false);
-    let offline = $state(false);
-    let waitingUpdate = $state<ServiceWorker | null>(null);
-    let applyingUpdate = $state(false);
-    let updateError = $state("");
-
-    onMount(() => {
-        if (dev) return;
-        const events = new AbortController();
-        const updateConnection = () => { offline = !navigator.onLine; };
-        updateConnection();
-        for (const type of ["online", "offline"]) {
-            window.addEventListener(type, updateConnection, { signal: events.signal });
-        }
-        const root = new URL(resolve("/"), location.href);
-        const stop = observeOfflineApp(new URL("service-worker.js", root), (ready, worker) => {
-            offlineReady = ready;
-            waitingUpdate = worker;
-        });
-        return () => { stop(); events.abort(); };
+  let editor: HTMLTextAreaElement;
+  const store = createI18n<AppSchema>({
+    catalogSource,
+    locale: initialLocale,
+    initialCatalogs,
+    initialNamespaces,
+    timeZone,
+  });
+  const i18n = createSvelteStore(store);
+  const t = $derived($i18n.t);
+  let partial = $state.raw<PartialCopy>();
+  let preferPart = $state(false);
+  let limited = $state(false);
+  let cleared = 0;
+  function remember(item: PartialCopy, part = false) {
+    limited = !fitsHistory(item);
+    if (part) partial = limited ? undefined : item;
+    else lastCopy = limited ? undefined : item;
+    preferPart = part && !limited;
+  }
+  function record(item: Transfer) {
+    if (item.kind === "table")
+      remember(partTransfer(item, { text: item.text, format: "table" }, item.manual), true);
+    else remember(item);
+  }
+  let lastCopy = $state.raw<Transfer>();
+  let comparing = $state<false | "review" | "compare">(false);
+  let offline = $state(false);
+  let activeWorker = $state.raw<ServiceWorker>();
+  let offlineReady = $state<boolean>();
+  let unavailable = $state(false);
+  $effect(() => {
+    if (!activeWorker) {
+      offlineReady = undefined;
+      return;
+    }
+    let current = true;
+    void checkShell(activeWorker, !offline).then((ok) => {
+      if (current) offlineReady = ok;
     });
+    return () => {
+      current = false;
+    };
+  });
+  let updateReady = $state(false);
+  const key = "pastekit.locale";
+  const recoveryKey = "pastekit.session.v1";
+  let requestLocale = 0;
+  async function choose(locale: string, remember = false) {
+    const id = ++requestLocale;
+    try {
+      await store.setLocale(locale);
+    } catch {
+      if (id !== requestLocale) return;
+      // Keep the committed translation if the offline cache is incomplete.
+      await store.setLocale(store.getSnapshot().locale).catch(() => {});
+    }
+    if (id !== requestLocale) return;
+    const current = store.getSnapshot().locale;
+    document.documentElement.lang = current;
+    if (remember) {
+      try {
+        localStorage.setItem(key, current);
+      } catch {
+        /* Session only. */
+      }
+    }
+  }
+  async function loadMessages(names: ("compare" | "settings" | "recovery")[]) {
+    const id = requestLocale;
+    const load = () => Promise.all(names.map((name) => store.loadNamespace(name)));
+    try {
+      await load();
+    } catch (error) {
+      if (id !== requestLocale || store.getSnapshot().locale === "en") throw error;
+      // Retry with the base catalogs without overwriting the saved preference.
+      await choose("en");
+      await load();
+    }
+  }
+  async function feature<T>(module: Promise<T>, ...names: Parameters<typeof loadMessages>[0]) {
+    const [component] = await Promise.all([module, loadMessages(names)]);
+    return component;
+  }
+  async function restoreInput() {
+    try {
+      const raw = sessionStorage.getItem(recoveryKey);
+      if (raw !== null) {
+        const { parseInput } = await import("#lib/pastekit/input.ts");
+        apply(parseInput(raw));
+        recover = true;
+      }
+    } catch {
+      /* Storage or the saved input may be unavailable. */
+    }
+  }
+  onMount(() => {
+    recentProfiles = historyProfiles.read();
+    let preferred = preferredLocale(navigator.languages);
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved && Object.hasOwn(locales, saved)) preferred = preferredLocale([saved]);
+    } catch {
+      /* Storage is optional. */
+    }
+    void Promise.all([choose(preferred), restoreInput()]).then(() => (ready = true));
+    if (dev) return connectDev(store, { catalogSource });
+    const events = new AbortController();
+    const connection = () => {
+      offline = !navigator.onLine;
+    };
+    connection();
+    for (const type of ["online", "offline"])
+      window.addEventListener(type, connection, { signal: events.signal });
+    const stop = observeOfflineApp(
+      new URL("service-worker.js", location.href),
+      (active, waiting, worker) => {
+        activeWorker = active && worker ? worker : undefined;
+        unavailable = worker === undefined;
+        updateReady = !!waiting;
+      },
+    );
+    return () => {
+      stop();
+      events.abort();
+    };
+  });
+  onDestroy(() => {
+    conversion.dispose();
+    clipboard.reset();
+    requestLocale++;
+    store.dispose();
+  });
+  let dialog = $state<{ kind: CopyKind; blocked: boolean; table?: string }>();
+  let profile = $state<OutputProfile>("universal");
+  const historyProfiles = recentChoices(
+    "pastekit.recentProfiles",
+    (id): id is OutputProfile => profiles.some((value) => value === id),
+    2,
+  );
+  const hint = $derived(profile === "universal" ? t("app:note") : t(`app:${profile}Hint` as const));
+  let recentProfiles = $state<OutputProfile[]>([]);
+  // Keep keyboard navigation stable until the native picker loses focus.
+  let pendingRecent: OutputProfile[] | undefined;
+  function chooseProfile(id: OutputProfile) {
+    profile = id;
+    pendingRecent = historyProfiles.use(id);
+  }
+  const groups = $derived([
+    { label: t("app:recentProfiles"), ids: recentProfiles },
+    {
+      label: t("app:generalProfiles"),
+      ids: [...baseProfiles, "portable" as const].filter((id) => !recentProfiles.includes(id)),
+    },
+    { label: t("app:serviceProfiles"), ids: services.filter((id) => !recentProfiles.includes(id)) },
+  ]);
+  const conversion = new ConversionController();
+  const clipboard = new CopyController();
+  const copying = $derived(clipboard.busy);
+  const { output, pending, tooLarge, failed, hasRelativeLinks } = $derived(conversion);
+  let settings = $state<CodeOptions>({
+    theme: "github-light",
+    lineNumbers: false,
+    showFilename: true,
+    filename: "",
+    highlights: "",
+  });
+  let expanded = $state(false);
+  const notes = $derived(
+    pending
+      ? []
+      : groupDiagnostics(output?.diagnostics ?? []).map(({ message, count }) =>
+          t(message, { count }),
+        ),
+  );
+  let mode = $state<Mode>("markdown");
+  let language = $state("javascript");
+  let source = $state("");
+  let baseUrl = $state("");
 
-    async function applyAppUpdate() {
-        const worker = waitingUpdate;
-        if (!worker || applyingUpdate) return;
-        applyingUpdate = true;
-        updateError = "";
+  let saveError = $state(false);
+  let exported = $state(false);
+  $effect(() => {
+    if (!updateReady || !source || exported) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  });
+  function downloadSource() {
+    try {
+      saveSource(source, mode === "markdown");
+      exported = true;
+      saveError = false;
+    } catch {
+      saveError = true;
+    }
+  }
+  let ready = $state(false);
+  let recover = $state(false);
+  let storageError = $state(false);
+  let fileError = $state(false);
+  let previous = $state<Input>();
+  let request = 0;
+  function snapshot(): Input {
+    return {
+      source,
+      baseUrl: baseUrl || undefined,
+      mode,
+      language,
+      filename: settings.filename ?? "",
+      highlights: settings.highlights ?? "",
+    };
+  }
+  function apply(input: Input) {
+    source = input.source;
+    baseUrl = input.baseUrl ?? "";
+    mode = input.mode;
+    language = input.language;
+    settings.filename = input.filename;
+    settings.highlights = input.highlights;
+    fileError = false;
+    request++;
+  }
+  function clear() {
+    previous = snapshot();
+    apply({ ...previous, baseUrl: "", source: "", filename: "", highlights: "" });
+  }
+  function undo() {
+    if (previous) apply(previous);
+    previous = undefined;
+  }
+  async function openFiles(files: FileList) {
+    const id = ++request;
+    fileError = false;
+    if (files.length !== 1) {
+      fileError = true;
+      return;
+    }
+    try {
+      const file = files[0];
+      const { readInput } = await import("#lib/pastekit/input.ts");
+      const input = await readInput(file);
+      if (id !== request || comparing || dialog || (source && !window.confirm(t("app:replace"))))
+        return;
+      previous = source ? snapshot() : undefined;
+      apply(input);
+    } catch {
+      if (id === request) fileError = true;
+    }
+  }
+  function drag(event: DragEvent) {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    if (event.type === "drop" && ready && !comparing && !dialog)
+      void openFiles(event.dataTransfer.files);
+  }
+  function persist(input: Input) {
+    try {
+      sessionStorage.setItem(
+        recoveryKey,
+        JSON.stringify({ ...input, baseUrl: documentBase(input.baseUrl)?.href }),
+      );
+      storageError = false;
+    } catch {
+      storageError = true;
+      try {
+        sessionStorage.removeItem(recoveryKey);
+      } catch {
+        /* Storage disabled. */
+      }
+    }
+  }
+  let wasEnabled = false;
+  $effect(() => {
+    if (!ready) return;
+    if (!recover) {
+      if (wasEnabled) {
         try {
-            await tick();
-            if (!(await workspace.saveBeforeAppUpdate())) {
-                updateError = "초안을 저장한 뒤 다시 시도해 주세요.";
-            } else {
-                await activateOfflineUpdate(worker);
-                if (await workspace.saveBeforeAppUpdate()) {
-                    location.reload();
-                    return;
-                }
-                updateError = "초안이 바뀌었습니다. 저장한 뒤 페이지를 다시 열어 주세요.";
-            }
+          sessionStorage.removeItem(recoveryKey);
+          storageError = false;
         } catch {
-            updateError = "업데이트를 적용하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+          storageError = true;
         }
-        applyingUpdate = false;
+      }
+      wasEnabled = false;
+      return;
     }
-
-    let leftRailOpen = $state(false);
-    let rightRailOpen = $state(false);
-    let compact = $state(false);
-    let writingPurposeOpen = $state(false);
-    let writingPurposeReturnFocus: HTMLElement | undefined;
-    let thoughtFragmentsOpen = $state(false);
-    let thoughtSelectionStored = $state(0);
-    let thoughtFragmentsDockPreference = $state(false);
-    const fragmentsDocked = $derived(thoughtFragmentsOpen && thoughtFragmentsDockPreference && !compact);
-    let thoughtFragmentsReturnFocus: HTMLElement | undefined;
-    let railReturn: (() => void) | undefined;
-    let markdownReturnFocus: HTMLButtonElement | undefined;
-    let newArticleError = $state("");
-    let copiedOutputRequested = $state(false);
-    $effect(() => {
-        if (workspace.isCopiedOutputOpen) copiedOutputRequested = true;
-    });
-    const presentation = createWorkspaceView({
-        setPreviewVisible: workspace.setPreviewVisible,
-        captureCanvasPosition,
-        restoreCanvas,
-        closeRails,
-        closePanels() {
-            workspace.isStoragePanelOpen = false;
-            workspace.isMarkdownPanelOpen = false;
-            workspace.isLlmPanelOpen = false;
-        },
-        focusReading,
-    });
-    const selectWorkspaceView = presentation.select;
-    const drawerMode = $derived(compact || presentation.focused || presentation.reading);
-    let sourceRequest = $state(0);
-    let relationRequest = $state(0);
-    let reviewRequest = $state(0);
-    let relationReviewId = $state<string>();
-    const relationReview = $derived(workspace.sentenceRelations.find((entry) => entry.relation.id === relationReviewId));
-    let readingNoteReviewId = $state<string>();
-    const readingNoteReview = $derived(workspace.readingExperiment.notes.find((entry) => entry.note.id === readingNoteReviewId));
-
-    function focusReading() {
-        if (presentation.reading) document.getElementById("reading-experiment-view")?.focus({ preventScroll: true });
+    wasEnabled = true;
+    const input = snapshot();
+    const timeout = setTimeout(() => persist(input), 200);
+    return () => clearTimeout(timeout);
+  });
+  function shortcut(event: KeyboardEvent) {
+    if (
+      event.isComposing ||
+      event.keyCode === 229 ||
+      event.repeat ||
+      event.altKey ||
+      event.key !== "Enter" ||
+      !(event.ctrlKey || event.metaKey)
+    )
+      return;
+    event.preventDefault();
+    void copy(event.shiftKey ? "text" : "rich");
+  }
+  const hasCode = $derived(mode === "code" || !!output?.stats.codeBlocks);
+  $effect(() => {
+    comparing = false;
+    exported = false;
+    dialog = undefined;
+    clipboard.reset();
+    saveError = false;
+    if (!source) {
+      lastCopy = partial = undefined;
+      limited = false;
+      preferPart = false;
+      cleared++;
     }
+    return conversion.schedule(source, mode, language, profile, settings, baseUrl);
+  });
 
-    function openWritingPurpose() {
-        if (workspace.editorMountState !== "ready") return;
-        writingPurposeReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-        closeRails();
-        workspace.isStoragePanelOpen = false;
-        workspace.isMarkdownPanelOpen = false;
-        workspace.isLlmPanelOpen = false;
-        writingPurposeOpen = true;
-    }
-
-    async function closeWritingPurpose() {
-        if (!writingPurposeOpen) return;
-        writingPurposeOpen = false;
-        const target = writingPurposeReturnFocus;
-        writingPurposeReturnFocus = undefined;
-        await tick();
-        focusWithoutScroll(target, '[aria-label="더보기 메뉴"]');
-    }
-
-    function openThoughtFragments() {
-        if (workspace.editorMountState !== "ready") return;
-        thoughtSelectionStored = 0;
-        workspace.thoughtFragments.clearError();
-        thoughtFragmentsReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-        closeRails();
-        workspace.isStoragePanelOpen = false;
-        workspace.isMarkdownPanelOpen = false;
-        workspace.isLlmPanelOpen = false;
-        thoughtFragmentsOpen = true;
-    }
-
-    function storeSelectedThoughtFragment() {
-        if (workspace.editorMountState !== "ready") return;
-        if (!thoughtFragmentsOpen) openThoughtFragments();
-        else workspace.thoughtFragments.clearError();
-        thoughtFragmentsReturnFocus = workspace.editor?.view.dom;
-        thoughtSelectionStored = workspace.thoughtFragments.captureSelection() ? thoughtSelectionStored + 1 : 0;
-    }
-
-    async function toggleThoughtFragmentsDock() {
-        if (compact || !thoughtFragmentsOpen) return;
-        const restore = captureCanvasPosition();
-        thoughtFragmentsDockPreference = !thoughtFragmentsDockPreference;
-        closeRails();
-        await tick();
-        restore();
-    }
-
-    function dismissFragmentsForSettings() {
-        if (!fragmentsDocked) return;
-        thoughtFragmentsOpen = false;
-        thoughtFragmentsReturnFocus = undefined;
-    }
-
-    async function closeThoughtFragments() {
-        if (!thoughtFragmentsOpen) return;
-        thoughtFragmentsOpen = false;
-        const target = thoughtFragmentsReturnFocus;
-        thoughtFragmentsReturnFocus = undefined;
-        await tick();
-        const editor = workspace.editor;
-        if (editor && target === editor.view.dom) editor.view.focus();
-        else focusWithoutScroll(target, '[aria-label="더보기 메뉴"]');
-    }
-
-    async function afterThoughtFragmentInserted() {
-        if (!fragmentsDocked) { thoughtFragmentsOpen = false; thoughtFragmentsReturnFocus = undefined; }
-        selectWorkspaceView("editor");
-        await tick();
-        const editor = workspace.editor;
-        if (editor) { editor.view.focus(); editor.view.dispatch(editor.state.tr.scrollIntoView()); }
-    }
-
-    async function onThoughtFragmentNavigate(id: string) {
-        if (!fragmentsDocked) { thoughtFragmentsOpen = false; thoughtFragmentsReturnFocus = undefined; }
-        selectWorkspaceView("editor");
-        await tick();
-        workspace.thoughtFragments.navigate(id);
-    }
-
-    function startReading(showNotes = false) {
-        if (workspace.editorMountState !== "ready") return;
-        workspace.readingExperiment.clearError();
-        return presentation.startReading(showNotes);
-    }
-
-    async function onReadingNoteNavigate(anchor: RelationAnchor, noteId: string) {
-        if (!workspace.readingExperiment.notes.some((entry) => entry.note.id === noteId)) return;
-        presentation.leaveReading();
-        relationReviewId = undefined;
-        readingNoteReviewId = noteId;
-        await onRelationNavigate(anchor);
-    }
-
-    async function closeReadingNoteReview() {
-        const restorePosition = captureCanvasPosition();
-        readingNoteReviewId = undefined;
-        await tick();
-        restoreCanvas(restorePosition);
-    }
-
-    $effect(() => {
-        if (readingNoteReviewId && !readingNoteReview) readingNoteReviewId = undefined;
-    });
-
-    $effect(() => {
-        if (presentation.reading && (workspace.isStoragePanelOpen || workspace.isMarkdownPanelOpen || workspace.isLlmPanelOpen)) {
-            presentation.leaveReading();
-        }
-    });
-
-    $effect(() => {
-        if (relationReviewId && !relationReview) relationReviewId = undefined;
-    });
-
-    async function onRelationCompare(id: string) {
-        if (!workspace.sentenceRelations.some((entry) => entry.relation.id === id)) return;
-        const restorePosition = captureCanvasPosition();
-        selectWorkspaceView("editor");
-        closeRails();
-        relationReviewId = id;
-        readingNoteReviewId = undefined;
-        await tick();
-        if (relationReviewId !== id) return;
-        restoreCanvas(restorePosition, document.getElementById("sentence-relation-review"));
-    }
-
-    async function closeRelationReview() {
-        const restorePosition = captureCanvasPosition();
-        relationReviewId = undefined;
-        await tick();
-        restoreCanvas(restorePosition);
-    }
-
-    function onSourceRequest() {
-        return openReview("source");
-    }
-
-    function onRelationRequest() {
-        return openReview("relation");
-    }
-
-    async function openReview(section: "overview" | "source" | "relation") {
-        const restore = captureCanvasPosition();
-        const returnTarget = section === "overview" ? '[aria-label="더보기 메뉴"]' : undefined;
-        railReturn = () => restoreCanvas(restore, returnTarget ? document.querySelector(returnTarget) : undefined);
-        dismissFragmentsForSettings();
-        selectWorkspaceView("editor");
-        workspace.closeTransientPanels();
-        leftRailOpen = false;
-        rightRailOpen = true;
-        const target = section === "source" ? "sentence-source-href" : section === "relation" ? "sentence-relation-kind" : "review-tab";
-        if (section === "source") sourceRequest += 1;
-        else if (section === "relation") relationRequest += 1;
-        else reviewRequest += 1;
-        await tick();
-        if (!rightRailOpen) return;
-        const control = document.getElementById(target);
-        // The opened rail can scroll to a form while the article keeps its position.
-        (control ?? document.getElementById("review-tab"))?.focus();
-        restore();
-    }
-
-    async function onRelationNavigate(anchor: RelationAnchor) {
-        selectWorkspaceView("editor");
-        if (drawerMode) closeRails();
-        await tick();
-        workspace.navigateRelationAnchor(anchor);
-    }
-
-    async function onSourceNavigate(href: string, from: number, to: number) {
-        selectWorkspaceView("editor");
-        if (drawerMode) closeRails();
-        await tick();
-        workspace.navigateSentenceSource(href, from, to);
-    }
-
-    async function onPassageNavigate(passage: ReadingPassage) {
-        selectWorkspaceView("editor");
-        if (drawerMode) closeRails();
-        await tick();
-        workspace.navigateReadingPassage(passage);
-    }
-
-    async function onEmphasisNavigate(passage: EmphasisPassage) {
-        selectWorkspaceView("editor");
-        if (drawerMode) closeRails();
-        await tick();
-        workspace.navigateEmphasisPassage(passage);
-    }
-
-    $effect(() => {
-        const version = workspace.documentReplacementVersion;
-        if (!version) return;
-        untrack(() => {
-            presentation.resetForDraft();
-            closeRails();
-            workspace.isStoragePanelOpen = false;
-            newArticleError = "";
-            markdownReturnFocus = undefined;
-            relationReviewId = undefined;
-            readingNoteReviewId = undefined;
-            writingPurposeOpen = false;
-            writingPurposeReturnFocus = undefined;
-            thoughtFragmentsOpen = false;
-            thoughtFragmentsReturnFocus = undefined;
-            void tick().then(() => {
-                if (workspace.documentReplacementVersion === version) workspace.editor?.commands.focus("start");
-            });
-        });
-    });
-
-    onMount(() => {
-        const query = window.matchMedia("(max-width: 1100px)");
-        function updateMode() {
-            const activeRail = document.activeElement?.closest(".rail");
-            compact = query.matches;
-            closeRails();
-            if (activeRail && (compact || presentation.focused)) {
-                const label = activeRail.id === "block-rail" ? "블록 삽입 패널" : "블록 설정 패널";
-                void tick().then(() => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)?.focus({ preventScroll: true }));
-            }
-        }
-        updateMode();
-        query.addEventListener("change", updateMode);
-        return () => query.removeEventListener("change", updateMode);
-    });
-
-    async function toggleRail(side: "left" | "right") {
-        if (side === "right") dismissFragmentsForSettings();
-        const opening = side === "left" ? !leftRailOpen : !rightRailOpen;
-        if (!opening && drawerMode) return dismissRail();
-        const restore = drawerMode && opening ? captureCanvasPosition() : undefined;
-        if (restore) {
-            const label = side === "left" ? "블록 삽입 패널" : "블록 설정 패널";
-            railReturn = () => restoreCanvas(restore, document.querySelector(`button[aria-label="${label}"]`));
-        }
-        leftRailOpen = side === "left" && opening;
-        rightRailOpen = side === "right" && opening;
-        if (opening && drawerMode) {
-            await tick();
-            if (side === "left" ? !leftRailOpen : !rightRailOpen) return;
-            const id = side === "left" ? "block-rail" : "inspector-rail";
-            focusWithoutScroll(document.querySelector(`#${id} [role="tab"][aria-selected="true"]`) ?? document.querySelector(`#${id} button`));
-            restore?.();
-        }
-    }
-
-    async function onPaletteInsert(kind?: PaletteBlockKind) {
-        selectWorkspaceView("editor");
-        if (drawerMode) {
-            closeRails();
-            if (kind === "link") rightRailOpen = true;
-        }
-        await tick();
-        if (kind === "link") workspace.linkInput?.focus();
-        else workspace.editor?.commands.focus();
-    }
-
-    async function onOutlineNavigate(index: number) {
-        selectWorkspaceView("editor");
-        if (drawerMode) closeRails();
-        await tick();
-        workspace.navigateToBlock(index);
-    }
-
-    async function onInspectorBlockAction() {
-        selectWorkspaceView("editor");
-        if (drawerMode) closeRails();
-        await tick();
-        workspace.editor?.commands.focus();
-    }
-
-    let markdownExportOpen = $state(false);
-
-    function showHtmlSource() {
-        workspace.previewMode = "source";
-        selectWorkspaceView("preview");
-    }
-
-    function closeRails() {
-        leftRailOpen = false;
-        rightRailOpen = false;
-        railReturn = undefined;
-    }
-
-    function focusWithoutScroll(target?: HTMLElement | null, fallback?: string) {
-        const element = target?.isConnected && target.getClientRects().length
-            ? target
-            : fallback ? document.querySelector<HTMLElement>(fallback) : undefined;
-        element?.focus({ preventScroll: true });
-    }
-
-    function restoreCanvas(restore?: () => void, target?: HTMLElement | null) {
-        if (target) focusWithoutScroll(target);
-        else if (presentation.active === "editor") workspace.editor?.view.focus();
-        else focusWithoutScroll(undefined, ".topbar-preview");
-        restore?.();
-    }
-
-    function captureCanvasPosition() {
-        const scroller = document.querySelector<HTMLElement>(".canvas-view:not([hidden]) .canvas-scroll");
-        if (!scroller) return () => {};
-        const scrollTop = scroller.scrollTop;
-        const bounds = scroller.getBoundingClientRect();
-        const current = workspace.editor;
-        const doc = current?.state.doc;
-        let position: number | undefined;
-        let offset: number | undefined;
-        let anchor: HTMLElement | undefined;
-        if (current && !current.isDestroyed && scroller.contains(current.view.dom)) {
-            const selected = current.view.coordsAtPos(current.state.selection.from);
-            if (selected.top >= bounds.top && selected.bottom <= bounds.bottom) position = current.state.selection.from;
-            else {
-                const editorBounds = current.view.dom.getBoundingClientRect();
-                position = current.view.posAtCoords({ left: editorBounds.left + 8, top: bounds.top + 8 })?.pos;
-            }
-            if (position !== undefined) offset = current.view.coordsAtPos(position).top - bounds.top;
-        } else {
-            const blocks = "p, h1, h2, h3, pre, li, td";
-            anchor = Array.from(scroller.querySelectorAll<HTMLElement>(`.preview-surface :is(${blocks}), .reading-unit :is(${blocks}), .emphasis-review .passage-text`))
-                .find((element) => element.textContent?.trim() && !element.querySelector(blocks) && element.getBoundingClientRect().bottom > bounds.top && element.getBoundingClientRect().top < bounds.bottom);
-            if (anchor) offset = anchor.getBoundingClientRect().top - bounds.top;
-        }
-        return () => {
-            if (!scroller.isConnected) return;
-            scroller.scrollTop = scrollTop;
-            const unchanged = current && doc && (current.state.doc === doc || JSON.stringify(relationFreeDocument(current.state.doc.toJSON())) === JSON.stringify(relationFreeDocument(doc.toJSON())));
-            const top = position !== undefined && current && !current.isDestroyed && unchanged
-                ? current.view.coordsAtPos(position).top
-                : anchor?.isConnected ? anchor.getBoundingClientRect().top : undefined;
-            if (top !== undefined && offset !== undefined) scroller.scrollTop += top - scroller.getBoundingClientRect().top - offset;
-        };
-    }
-
-    async function dismissRail() {
-        const label = leftRailOpen ? "블록 삽입 패널" : "블록 설정 패널";
-        const returnToCanvas = railReturn;
-        closeRails();
-        await tick();
-        if (leftRailOpen || rightRailOpen) return;
-        if (returnToCanvas) returnToCanvas();
-        else focusWithoutScroll(undefined, `button[aria-label="${label}"]`);
-    }
-
-    async function createArticle() {
-        if (workspace.draftSwitching) return;
-        newArticleError = "";
-        if (!(await workspace.createNewDraft())) {
-            newArticleError = workspace.storageLoadError || "새 글을 열지 못했습니다. 다시 시도해 주세요.";
-        }
-    }
-
-    async function toggleMarkdown(trigger: HTMLButtonElement) {
-        if (workspace.isMarkdownPanelOpen) return closeMarkdown();
-        if (drawerMode) closeRails();
-        markdownReturnFocus = trigger;
-        workspace.toggleMarkdownPanel();
-        await tick();
-        if (workspace.isMarkdownPanelOpen) document.querySelector<HTMLTextAreaElement>("#markdown-panel textarea")?.focus();
-    }
-
-    async function closeMarkdown() {
-        const restore = captureCanvasPosition();
-        const target = markdownReturnFocus;
-        markdownReturnFocus = undefined;
-        workspace.toggleMarkdownPanel();
-        await tick();
-        if (workspace.isMarkdownPanelOpen) return;
-        focusWithoutScroll(target, '[aria-label="더보기 메뉴"]');
-        restore();
-    }
-
-    function handleMarkdownEscape(event: KeyboardEvent) {
-        if (event.key !== "Escape" || isComposingKeyEvent(event) || !workspace.isMarkdownPanelOpen) return;
-        if (!(event.target instanceof Element) || !event.target.closest("#markdown-panel, #ai-candidate-review, [data-markdown-trigger]")) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        void closeMarkdown();
-    }
-
-    async function afterMarkdownApplied(mode: MarkdownApplyMode) {
-        if (mode !== "append") return;
-        selectWorkspaceView("editor");
-        await tick();
-        const editor = workspace.editor;
-        if (editor && !workspace.isMarkdownPanelOpen) {
-            editor.view.focus();
-            editor.view.dispatch(editor.state.tr.scrollIntoView());
-        }
-    }
-
-    function handleWindowKeydown(event: KeyboardEvent) {
-        if (event.isComposing || !drawerMode || (!leftRailOpen && !rightRailOpen)) return;
-        if (event.key === "Escape") {
-            event.preventDefault();
-            void dismissRail();
-        } else if (event.key === "Tab") {
-            const rail = document.getElementById(leftRailOpen ? "block-rail" : "inspector-rail");
-            const targets = Array.from(rail?.querySelectorAll<HTMLElement>(
-                'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), a[href]:not([tabindex="-1"]), summary, [tabindex="0"]',
-            ) ?? []).filter((element) => {
-                const closed = element.closest("details:not([open])");
-                return element.getClientRects().length > 0 && (!closed || closed.querySelector(":scope > summary") === element);
-            });
-            const first = targets[0];
-            const last = targets.at(-1);
-            if (event.shiftKey && (document.activeElement === first || !rail?.contains(document.activeElement))) {
-                event.preventDefault();
-                last?.focus();
-            } else if (!event.shiftKey && (document.activeElement === last || !rail?.contains(document.activeElement))) {
-                event.preventDefault();
-                first?.focus();
-            }
-        }
-    }
-
-    setContext(WORKSPACE_CONTEXT_KEY, workspace);
+  async function copy(kind: CopyKind, container?: HTMLElement, table?: string) {
+    if (copying || pending) return false;
+    const current = output;
+    const epoch = cleared;
+    const original = source;
+    const item =
+      current && kind !== "source" ? transfer(current, original, kind, table) : undefined;
+    if (!item && !(kind === "source" && failed && original)) return false;
+    const status = await clipboard.write(
+      { text: item?.text ?? original, html: item?.kind === "rich" ? item.output.html : undefined },
+      container,
+    );
+    if (
+      (status === "copied" || status === "copiedAfterEdit") &&
+      item &&
+      source &&
+      epoch === cleared
+    )
+      record(item);
+    if (status === "denied" && !container) dialog = { kind, blocked: true, table };
+    return status === "copied";
+  }
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} onkeydowncapture={handleMarkdownEscape} />
+<svelte:head>
+  <title>PasteKit · {t("app:title")}</title>
+  <meta name="description" content={t("app:intro")} />
+</svelte:head>
 
-<div class="app-shell" class:is-focused={presentation.focused || presentation.reading} inert={applyingUpdate}>
-    <TopBar
-        view={presentation.active}
-        onSelectView={selectWorkspaceView}
-        onShowHtmlSource={showHtmlSource}
-        onExportMarkdown={() => { markdownExportOpen = true; }}
-        onNewArticle={createArticle}
-        onToggleMarkdown={toggleMarkdown}
-        leftRailOpen={leftRailOpen}
-        rightRailOpen={rightRailOpen}
-        onToggleLeftRail={() => toggleRail("left")}
-        onToggleRightRail={() => toggleRail("right")}
-        focusMode={presentation.focused}
-        onToggleFocusMode={presentation.toggleFocus}
-        readingMode={presentation.reading}
-        onStartReading={() => startReading()}
-        onEndReading={presentation.endReading}
-        onEditPurpose={openWritingPurpose}
-        onOpenThoughtFragments={openThoughtFragments}
-        onOpenReview={() => openReview("overview")}
-    />
-
-    {#if newArticleError}
-        <div class="draft-recovery-banner" role="alert">{newArticleError}</div>
+<svelte:window
+  ondragover={drag}
+  ondrop={drag}
+  onpagehide={() => {
+    if (recover) persist(snapshot());
+  }}
+/>
+<main lang={$i18n.locale} class:ready inert={!ready}>
+  <header>
+    <strong><span><Files size={21} /></span>PasteKit</strong>
+    <label>
+      <Languages size={17} /><select
+        aria-label={t("app:language")}
+        value={$i18n.locale}
+        onchange={(e) => {
+          const select = e.currentTarget;
+          void choose(select.value, true).then(() => (select.value = store.getSnapshot().locale));
+        }}
+      >
+        {#each Object.entries(locales) as [value, name]}<option {value}>{name}</option>{/each}
+      </select>
+    </label>
+  </header>
+  <h1>{t("app:title")}</h1>
+  <div class="intro">
+    <p>{t("app:intro")}</p>
+    {#if hasCode}
+      <button
+        class="settings"
+        aria-expanded={expanded}
+        title={t("app:codeStyle")}
+        aria-label={t("app:codeStyle")}
+        onclick={() => (expanded = !expanded)}
+      >
+        <Settings2 size={16} /><b>{t("app:codeStyle")}</b>
+      </button>
     {/if}
-
-    {#if offline || waitingUpdate || applyingUpdate || updateError}
-        <div class="offline-banner">
-            <span role="status">
-                {#if applyingUpdate}초안 저장 및 업데이트 중…
-                {:else if waitingUpdate}새 버전을 사용할 수 있습니다.
-                {:else if offline && offlineReady}오프라인 편집 중 · 일부 코드에는 기본 서식이 적용됩니다.
-                {:else if offline}오프라인 · 이 브라우저에서 오프라인 편집을 준비하지 못했습니다.
-                {/if}
-            </span>
-            {#if waitingUpdate}
-                <button class="ui-btn ui-btn--outline" type="button" disabled={applyingUpdate || workspace.editorMountState !== "ready"} onclick={applyAppUpdate}>저장 후 업데이트</button>
-            {/if}
-            {#if updateError}<span role="alert">{updateError}</span>{/if}
-        </div>
-    {/if}
-    {#if drawerMode && (leftRailOpen || rightRailOpen)}
-        <button
-            class="rail-backdrop"
-            type="button"
-            aria-label="패널 닫기"
-            onclick={dismissRail}
-        ></button>
-    {/if}
-
-    {#if workspace.invalidDraftRaw}
-        <div class="draft-recovery-banner" role="alert">
-            <span>
-                저장된 초안을 읽지 못했습니다.
-                {workspace.invalidDraftBackupKey
-                    ? "원본을 브라우저 저장소에 별도로 보관했습니다."
-                    : "원본을 보존하기 위해 자동 저장을 중단했습니다."}
-            </span>
-            <button type="button" onclick={workspace.downloadInvalidDraft}>원본 내려받기</button>
-            <button
-                type="button"
-                disabled={!workspace.invalidDraftBackupKey && !workspace.invalidDraftDownloaded}
-                onclick={workspace.resumeDraftSaving}>새 초안 저장 시작</button
-            >
-        </div>
-    {/if}
-
-    <div class="app-body">
-        <BlockSidebar open={leftRailOpen} compact={drawerMode} onInsert={onPaletteInsert} onNavigate={onOutlineNavigate} {onPassageNavigate} {onRelationNavigate} {onRelationCompare} />
-
-        <section class="canvas" aria-label="글쓰기 작업 영역" inert={drawerMode && (leftRailOpen || rightRailOpen)}>
-            {#if workspace.isStoragePanelOpen ||
-                workspace.isLlmPanelOpen ||
-                workspace.isMarkdownPanelOpen}
-                <div class="panel-dock">
-                    {#if workspace.isStoragePanelOpen}
-                        <StoragePanel
-                            bind:presetName={workspace.presetName}
-                            bind:renameDraft={workspace.renameDraft}
-                            presetState={workspace.presetState}
-                            presetStateLabel={workspace.presetStateLabel}
-                            presets={workspace.presets}
-                            draftHistory={workspace.draftHistory}
-                            draftHistoryState={workspace.draftHistoryState}
-                            draftHistoryStateLabel={workspace.draftHistoryStateLabel}
-                            loadError={workspace.storageLoadError}
-                            renameTarget={workspace.renameTarget}
-                            onClose={() => (workspace.isStoragePanelOpen = false)}
-                            onPresetNameInput={workspace.clearPresetState}
-                            onSavePreset={workspace.saveCurrentPreset}
-                            onApplyPreset={workspace.applyPreset}
-                            onBeginPresetRename={workspace.beginPresetRename}
-                            onSavePresetRename={workspace.savePresetRename}
-                            onDeletePreset={workspace.deletePreset}
-                            onSaveDraftHistory={() =>
-                                workspace.saveDraftHistorySnapshot({ automatic: false })}
-                            onRestoreDraftHistory={workspace.restoreDraftHistorySnapshot}
-                            onBeginDraftHistoryRename={workspace.beginDraftHistoryRename}
-                            onSaveDraftHistoryRename={workspace.saveDraftHistoryRename}
-                            onDeleteDraftHistory={workspace.deleteDraftHistory}
-                            onCancelRename={workspace.cancelRename}
-                            presetDateLabel={workspace.presetDateLabel}
-                            draftHistoryName={workspace.draftHistoryName}
-                            draftHistorySummary={workspace.draftHistorySummary}
-                        />
-                    {/if}
-
-                    {#if workspace.isLlmPanelOpen}
-                        <LLMPanel
-                            bind:llmModel={workspace.llmModel}
-                            llmModelAuthor={workspace.llmModelAuthor}
-                            llmModelAuthors={workspace.llmModelAuthors}
-                            bind:llmApiKey={workspace.llmApiKey}
-                            bind:llmUserPrompt={workspace.llmUserPrompt}
-                            isLlmModelAutocompleteOpen={workspace.isLlmModelAutocompleteOpen}
-                            activeLlmModelAutocompleteOptions={workspace.activeLlmModelAutocompleteOptions}
-                            isOpenRouterTopWeeklyOnly={workspace.isOpenRouterTopWeeklyOnly}
-                            openRouterModelState={workspace.openRouterModelState}
-                            openRouterModelStateLabel={workspace.openRouterModelStateLabel}
-                            llmApiKeyPlaceholder={workspace.llmApiKeyPlaceholder}
-                            llmGenerationState={workspace.llmGenerationState}
-                            llmGenerationStateLabel={workspace.llmGenerationStateLabel}
-                            isLlmGenerateDisabled={workspace.isLlmGenerateDisabled}
-                            onSelectModelAuthor={workspace.setLlmModelAuthor}
-                            onInputModel={workspace.updateLlmModel}
-                            onSelectModel={workspace.selectLlmModel}
-                            onFocusModelInput={workspace.openLlmModelAutocomplete}
-                            onBlurModelInput={workspace.closeLlmModelAutocompleteSoon}
-                            onCloseModelAutocomplete={workspace.closeLlmModelAutocomplete}
-                            onSetOpenRouterTopWeeklyOnly={workspace.setOpenRouterTopWeeklyOnly}
-                            onRefreshModels={workspace.refreshOpenRouterModels}
-                            onInputApiKey={workspace.markLlmInputChanged}
-                            onChangeApiKey={workspace.refreshOpenRouterModels}
-                            onInputPrompt={workspace.markLlmInputChanged}
-                            onGenerate={workspace.generateMarkdownWithLlm}
-                            onStop={workspace.stopLlmGeneration}
-                            onClose={workspace.closeLlmPanel}
-                        />
-                    {/if}
-
-                    {#if workspace.isMarkdownPanelOpen}
-                        <MarkdownPanel onclose={closeMarkdown} onapplied={afterMarkdownApplied} />
-                    {/if}
-                    {#if (workspace.isLlmPanelOpen || workspace.isMarkdownPanelOpen) && workspace.aiCandidate}
-                        <AiCandidateReview />
-                    {/if}
-                </div>
-            {/if}
-
-            <EditorCanvas hidden={presentation.reading || presentation.active !== "editor"} {onSourceRequest} {onRelationRequest} onStoreThoughtFragment={storeSelectedThoughtFragment} {relationReview} {readingNoteReview} onReadingNoteClose={closeReadingNoteReview} onRead={() => startReading()} onEditPurpose={openWritingPurpose} {onRelationNavigate} onReviewClose={closeRelationReview} layoutRevision={(presentation.focused ? 1 : 0) + (relationReview ? 2 : 0) + (readingNoteReview ? 4 : 0) + (fragmentsDocked ? 8 : 0)} />
-            <PreviewCanvas hidden={presentation.reading || presentation.active !== "preview"} {onEmphasisNavigate} />
-            {#if presentation.readingOpened}
-                {#await import("#lib/components/ReadingExperiment.svelte")}
-                    {#if presentation.reading}<p class="canvas-notice" role="status">읽어보기 화면을 여는 중</p>{/if}
-                {:then { default: ReadingExperiment }}
-                    <ReadingExperiment hidden={!presentation.reading} notesRequest={presentation.readingNotesRequest} onPresented={focusReading} onExit={presentation.endReading} onNavigate={onReadingNoteNavigate} onEditPurpose={openWritingPurpose} onFragmentNavigate={onThoughtFragmentNavigate} />
-                {:catch}
-                    {#if presentation.reading}<p class="canvas-notice is-error" role="alert">읽어보기 화면을 열지 못했습니다.</p>{/if}
-                {/await}
-            {/if}
-
-            {#if workspace.codeLineContextMenu}
-                <div
-                    class="code-line-context-menu"
-                    role="menu"
-                    tabindex="-1"
-                    aria-label={`코드 ${workspace.codeLineRangeLabel(
-                        workspace.codeLineContextMenu.range,
-                    )}`}
-                    style={`left:${workspace.codeLineContextMenu.x}px;` +
-                        `top:${workspace.codeLineContextMenu.y}px`}
-                    bind:this={workspace.codeLineContextMenuElement}
-                    onpointerdown={(event) => event.stopPropagation()}
-                >
-                    <span class="code-line-context-title">
-                        {workspace.codeLineRangeLabel(workspace.codeLineContextMenu.range)}
-                    </span>
-                    {#each workspace.codeLineMarkers as marker (marker)}
-                        <button
-                            class:active={workspace.codeLineContextMenuActive(marker)}
-                            type="button"
-                            role="menuitem"
-                            onclick={() => workspace.toggleCodeLineMarker(marker)}
-                        >
-                            {workspace.codeLineMarkerLabel(marker)}
-                        </button>
-                    {/each}
-                </div>
-            {/if}
-        </section>
-
-        <InspectorPanel open={rightRailOpen && !fragmentsDocked} compact={drawerMode || fragmentsDocked} {sourceRequest} {relationRequest} {reviewRequest} {onSourceNavigate} {onRelationNavigate} {onRelationCompare} onBlockAction={onInspectorBlockAction} onReadingNotes={() => startReading(true)} />
-        <ThoughtFragmentsDialog open={thoughtFragmentsOpen} selectionStored={thoughtSelectionStored} dockAvailable={!compact} docked={fragmentsDocked} onToggleDock={toggleThoughtFragmentsDock} onClose={closeThoughtFragments} onInserted={afterThoughtFragmentInserted} onNavigate={onThoughtFragmentNavigate} />
+  </div>
+  {#if hasCode && expanded}
+    {#await feature(import("#lib/pastekit/CodeSettings.svelte"), "settings") then module}
+      <module.default {mode} {t} bind:settings />
+    {:catch}<p>{t("app:invalid")}</p>{/await}
+  {/if}
+  <Tools
+    {t}
+    {output}
+    busy={pending || copying}
+    filled={!!source}
+    bind:recover
+    open={openFiles}
+    {clear}
+    undo={previous ? undo : undefined}
+    copyTable={(table) => copy("text", undefined, table)}
+  />
+  {#if fileError}<p role="alert">{t("app:fileError")}</p>{/if}
+  {#if storageError}<p role="alert">{t("app:storageError")}</p>{/if}
+  {#if mode === "markdown" && (hasRelativeLinks || baseUrl)}
+    {@const invalid = !!baseUrl.trim() && !documentBase(baseUrl)}
+    <div class="base">
+      <label>
+        {t("app:base")}<input
+          type="url"
+          autocomplete="off"
+          spellcheck="false"
+          bind:value={baseUrl}
+          placeholder="https://example.org/docs/"
+          aria-invalid={invalid}
+          aria-describedby="base-help"
+        />
+      </label>
+      <small id="base-help" class:invalid>{t(invalid ? "app:baseError" : "app:baseHelp")}</small>
     </div>
-
-    <CopyRecovery />
-    {#if copiedOutputRequested}
-        {#await import("#lib/components/CopiedOutputDialog.svelte")}
-            {#if workspace.isCopiedOutputOpen}<p class="canvas-notice" role="status">복사 결과를 여는 중</p>{/if}
-        {:then { default: CopiedOutputDialog }}
-            <CopiedOutputDialog />
-        {:catch}
-            {#if workspace.isCopiedOutputOpen}
-                <div class="canvas-notice is-error" role="alert">
-                    <span>복사 결과를 열지 못했습니다.</span>
-                    <button class="ui-btn ui-btn--outline" type="button" onclick={workspace.closeCopiedOutput}>닫기</button>
-                </div>
+  {/if}
+  <div class="work">
+    <section>
+      <div class="bar">
+        <div class="tabs">
+          <button aria-pressed={mode === "markdown"} onclick={() => (mode = "markdown")}>
+            <FileText size={16} />Markdown
+          </button>
+          <button aria-pressed={mode === "code"} onclick={() => (mode = "code")}>
+            <CodeXml size={16} />{t("app:code")}
+          </button>
+        </div>
+        {#if mode === "code"}
+          {#await feature(import("#lib/pastekit/LanguageSelect.svelte"), "settings") then module}
+            <module.default bind:language filename={settings.filename ?? ""} {t} />
+          {:catch}<small>{t("app:invalid")}</small>{/await}
+        {:else if !source}
+          <button
+            class="example"
+            onclick={() => {
+              previous = undefined;
+              source = t("app:example");
+            }}
+          >
+            <WandSparkles size={15} />{t("app:sample")}
+          </button>
+        {/if}
+      </div>
+      <textarea
+        bind:this={editor}
+        aria-label={t("app:input")}
+        autocomplete="off"
+        spellcheck="false"
+        bind:value={source}
+        oninput={() => {
+          previous = undefined;
+          fileError = false;
+        }}
+        onkeydown={shortcut}
+        placeholder={t(mode === "code" ? "app:codeHint" : "app:markdownHint")}></textarea>
+    </section>
+    <section>
+      <div class="bar">
+        <Eye size={18} />{t("app:preview")}
+        <select
+          class="profile"
+          title={hint}
+          aria-label={t("app:profile")}
+          value={profile}
+          onblur={() => {
+            if (pendingRecent) recentProfiles = pendingRecent;
+          }}
+          onchange={(e) => chooseProfile(e.currentTarget.value as OutputProfile)}
+        >
+          {#each groups as group}
+            {#if group.ids.length}
+              <optgroup label={group.label}>
+                {#each group.ids as value}<option {value}>
+                    {t(`app:${value}` as const)}
+                  </option>{/each}
+              </optgroup>
             {/if}
-        {/await}
+          {/each}
+        </select>
+        <button
+          class="inspect"
+          title={t("app:inspect")}
+          aria-label={t("app:inspect")}
+          disabled={!output || copying || pending}
+          onclick={() => (dialog = { kind: "html", blocked: false })}
+        >
+          <FileCode2 size={18} />
+        </button>
+      </div>
+      <article aria-busy={pending} aria-label={t("app:preview")}>
+        {#if output}
+          {#if output.fragments && output.fragments.length >= 128}
+            {@const parts = output.fragments}
+            {@const size = Math.ceil(parts.length / 1024)}
+            <div class="long-preview" style={bodyStyles[output.profile]}>
+              {#each { length: Math.ceil(parts.length / size) } as _, i}
+                {@html output.html.slice(
+                  parts[i * size].start,
+                  parts[Math.min(parts.length, (i + 1) * size) - 1].end,
+                )}
+              {/each}
+            </div>
+          {:else}
+            {@html output.html}
+          {/if}
+        {:else if failed}
+          <div class="empty">
+            <div>
+              <p role="alert">{t(tooLarge ? "app:limitDoc" : "app:invalid")}</p>
+              <div class="raw">
+                <button disabled={copying || pending} onclick={() => copy("source")}>
+                  {t("app:sourceCopy")}
+                </button>
+                <button disabled={pending} onclick={downloadSource}>{t("app:sourceSave")}</button>
+              </div>
+              {#if saveError}<p role="alert">{t("app:downloadError")}</p>{/if}
+            </div>
+          </div>
+        {:else}
+          <div class="empty">
+            {source ? t("app:loading") : t("app:empty")}
+          </div>
+        {/if}
+      </article>
+    </section>
+  </div>
+  {#if notes.length}
+    <aside aria-label={t("app:changes")} aria-live="polite">
+      <Info size={16} />
+      <div>
+        {#each notes as note}<div>{note}</div>{/each}
+      </div>
+    </aside>
+  {/if}
+  {#if comparing && output}
+    {#await feature(import("#lib/pastekit/Compare.svelte"), "compare", "recovery") then module}
+      <module.default
+        {t}
+        preview={transfer(output, source)}
+        {baseUrl}
+        review={comparing === "review"}
+        last={comparing === "review" ? undefined : lastCopy}
+        onjump={(start, end) => {
+          comparing = false;
+          editor.focus();
+          editor.setSelectionRange(start, end);
+        }}
+        onclose={() => (comparing = false)}
+        {partial}
+        {preferPart}
+        {limited}
+        onrecord={remember}
+        onrecopy={() => {
+          comparing = false;
+          clipboard.success();
+        }}
+      />
+    {:catch}<p role="alert">{t("app:compareError")}</p>{/await}
+  {/if}
+  {#if dialog && (output || dialog.kind === "source")}
+    {@const kind = dialog.kind}
+    {@const raw = kind === "source"}
+    {@const table = dialog.table}
+    {#await feature(import("#lib/pastekit/CopyDialog.svelte"), "recovery") then module}
+      <module.default
+        {t}
+        result={{ html: output?.html ?? "", text: raw ? source : (table ?? output?.text ?? "") }}
+        sourceMode={raw ? mode : undefined}
+        kind={kind === "source" ? "text" : kind}
+        blocked={dialog.blocked}
+        onmanual={() => {
+          if (output && kind !== "source") record(transfer(output, source, kind, table, true));
+        }}
+        onclose={() => (dialog = undefined)}
+        oncopy={(container) => copy(kind, container, table)}
+      />
+    {:catch}<p role="alert">{t("app:error")}</p>{/await}
+  {/if}
+  <footer>
+    <div role="status">
+      {pending && output ? t("app:loading") : clipboard.copied ? t("app:copied") : hint}
+    </div>
+    <div class="actions">
+      <button
+        title="Ctrl/⌘ + Shift + Enter"
+        aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+        disabled={!output || copying || pending}
+        onclick={() => copy("text")}
+      >
+        <Type size={16} />{t("app:text")}
+      </button>
+      <button disabled={!output || copying || pending} onclick={() => copy("html")}>
+        <CodeXml size={17} />{t("app:html")}
+      </button>
+      <button
+        title="Ctrl/⌘ + Enter"
+        aria-keyshortcuts="Control+Enter Meta+Enter"
+        class="primary"
+        disabled={!output || copying || pending}
+        onclick={() => copy("rich")}
+      >
+        <ClipboardCopy size={17} />{t("app:rich")}
+      </button>
+    </div>
+  </footer>
+  <div class="secondary">
+    {#if output && (notes.length || output.fragments?.length)}
+      <button disabled={pending || copying} onclick={() => (comparing = "review")}>
+        {t("app:review")}
+      </button>
     {/if}
-    <MarkdownExportDialog bind:open={markdownExportOpen} />
-    <WritingPurposeDialog open={writingPurposeOpen} onClose={closeWritingPurpose} />
-</div>
+    {#if output}<button disabled={pending || copying} onclick={() => (comparing = "compare")}>
+        {t("app:compare")}
+      </button>{/if}
+    {#if offline}<small aria-live="polite">{t("app:offline")}</small>
+    {:else if offlineReady}<small>{t("app:offlineReady")}</small>{/if}
+    {#if unavailable}<small aria-live="polite">{t("app:cacheBlocked")}</small>
+    {:else if offlineReady === false}<small aria-live="polite">
+        {t("app:cacheFailed")}
+      </small>{/if}
+    {#if offline && offlineReady}
+      <small>{t("app:offlineHelp")}</small>
+      {#if !pending && (output?.stats.codeBlocks || (!source && mode === "code"))}
+        {#await import("#lib/pastekit/OfflineCode.svelte") then module}
+          <module.default {t} {output} {settings} {profile} {language} />
+        {:catch}<small>{t("app:cacheFailed")}</small>{/await}
+      {/if}
+    {/if}
+    {#if updateReady}
+      <small>{t("app:updateReady")}</small>
+      {#if source && !exported}
+        <small role="alert">{t("app:unsaved")}</small>
+        <button onclick={downloadSource}>{t("app:sourceSave")}</button>
+        {#if saveError}<small role="alert">{t("app:downloadError")}</small>{/if}
+      {/if}
+    {/if}
+    <a data-sveltekit-reload href={resolve("/legacy") + "/"}>{t("app:legacy")}</a>
+  </div>
+</main>
 
 <style>
-    .offline-banner {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 16px;
-        background: var(--panel-2);
-        font-size: 0.84rem;
+  :global(body) {
+    margin: 0;
+    background: #f6f7fb;
+    color: #202439;
+    font:
+      15px system-ui,
+      sans-serif;
+  }
+  @media (scripting: enabled) {
+    main:not(.ready) {
+      animation: reveal 0s 250ms backwards;
     }
-
-    .draft-recovery-banner {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        margin: 12px 12px 0;
-        padding: 12px;
-        border: 1px solid #fcd34d;
-        border-radius: var(--radius);
-        background: #fffbeb;
-        color: #78350f;
-        font-size: 0.84rem;
+    @keyframes reveal {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
     }
-
-    .draft-recovery-banner button {
-        padding: 6px 10px;
-        border: 1px solid currentColor;
-        border-radius: var(--radius-sm);
-        background: transparent;
-        color: inherit;
-        font-weight: 600;
-        cursor: pointer;
+  }
+  main {
+    max-width: 1320px;
+    margin: auto;
+    padding: 0 4vw 30px;
+  }
+  header,
+  strong,
+  label,
+  .bar,
+  .tabs,
+  button,
+  footer,
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header,
+  footer {
+    justify-content: space-between;
+  }
+  header {
+    height: 76px;
+    border-bottom: 1px solid #dfe2ec;
+  }
+  strong {
+    font-size: 23px;
+    letter-spacing: -1px;
+  }
+  span {
+    display: grid;
+    place-items: center;
+    background: #5544dc;
+    color: white;
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+  }
+  h1 {
+    font-size: clamp(23px, 2.3vw, 34px);
+    letter-spacing: -0.045em;
+    margin: 34px 0 8px;
+    overflow-wrap: anywhere;
+  }
+  h1:lang(ko) {
+    word-break: keep-all;
+  }
+  .intro {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    margin-bottom: 14px;
+  }
+  .settings {
+    border: 1px solid #dfe2ec;
+    color: #434c68;
+    background: white;
+  }
+  .settings[aria-expanded="true"] {
+    background: #edeaff;
+    color: #4936c7;
+  }
+  @media (max-width: 600px) {
+    .settings b {
+      display: none;
     }
-
-    .draft-recovery-banner button:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
+  }
+  p {
+    margin: 0;
+    color: #60677e;
+  }
+  .base,
+  .raw {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .base {
+    margin-bottom: 12px;
+    color: #525b75;
+    font-size: 14px;
+  }
+  .base label {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .base input {
+    font: inherit;
+    border: 1px solid #c7cce0;
+    border-radius: 8px;
+    padding: 9px;
+    width: min(320px, 77vw);
+    background: white;
+    color: inherit;
+  }
+  .invalid {
+    color: #a03516;
+  }
+  .raw {
+    justify-content: center;
+    margin-top: 16px;
+  }
+  .raw button {
+    color: #4936c7;
+    background: #edeaff;
+  }
+  .work {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  section {
+    --panel-radius: 16px;
+    border-radius: var(--panel-radius);
+    background: white;
+    border: 1px solid #dfe2ec;
+    overflow: hidden;
+    box-shadow: 0 4px 12px #24245006;
+  }
+  .bar {
+    height: 60px;
+    border-bottom: 1px solid #e6e8f0;
+    padding: 0 18px;
+    font-weight: 650;
+  }
+  select,
+  button {
+    font: 600 14px system-ui;
+    color: inherit;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  select {
+    max-width: 40%;
+    margin-left: auto;
+    min-width: 0;
+  }
+  label select {
+    max-width: none;
+  }
+  button {
+    border-radius: 8px;
+    padding: 9px 12px;
+    white-space: nowrap;
+    justify-content: center;
+  }
+  button:hover:enabled {
+    background: #eae9fc;
+  }
+  button[aria-pressed="true"] {
+    background: #edeaff;
+    color: #4a36d1;
+  }
+  .profile {
+    color: #4936c7;
+    background: #f1f0ff;
+    border-radius: 8px;
+    padding: 8px;
+    max-width: 44%;
+  }
+  .inspect {
+    padding: 8px;
+    color: #525b75;
+  }
+  aside {
+    margin-top: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    border-radius: 10px;
+    background: #fff4d9;
+    color: #704508;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  aside :global(svg) {
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+  .example {
+    color: #5544dc;
+    margin-left: auto;
+  }
+  textarea,
+  article {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: clamp(320px, 52dvh, 760px);
+    padding: 24px;
+    overflow: auto;
+  }
+  textarea {
+    border-radius: 0 0 calc(var(--panel-radius) - 1px) calc(var(--panel-radius) - 1px);
+    font:
+      15px/1.75 ui-monospace,
+      monospace;
+    border: 0;
+    color: inherit;
+    resize: none;
+    tab-size: 4;
+  }
+  textarea:focus {
+    outline: 2px solid #8378db;
+    outline-offset: -2px;
+  }
+  .long-preview > :global(:is(p, pre, ul, ol, blockquote)) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 32px;
+  }
+  article :global(div > :first-child),
+  article :global(pre:first-child) {
+    margin-top: 0;
+  }
+  .empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    text-align: center;
+    color: #72778d;
+  }
+  footer {
+    margin: 18px 0;
+    color: #60677e;
+    font-size: 13px;
+  }
+  .actions button {
+    border: 1px solid #dfe2ec;
+    background: white;
+    padding: 12px 16px;
+    color: #30344b;
+  }
+  .actions .primary,
+  .primary:hover:enabled {
+    background: #5544dc;
+    color: white;
+    border-color: #5544dc;
+  }
+  .primary:hover:enabled {
+    background: #4131ba;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .secondary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: #60677e;
+  }
+  .secondary button {
+    color: #4936c7;
+    background: #edeaff;
+  }
+  .secondary a {
+    margin-left: auto;
+  }
+  a {
+    font-size: 13px;
+    color: #60677e;
+  }
+  @media (max-width: 850px) {
+    .work {
+      grid-template-columns: 100%;
+      gap: 12px;
     }
-
-    .code-line-context-menu {
-        position: fixed;
-        z-index: 95;
-        display: grid;
-        min-width: 176px;
-        gap: 4px;
-        padding: 7px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        background: var(--surface);
-        box-shadow: var(--shadow-pop);
+    textarea,
+    article {
+      height: 29dvh;
+      min-height: 170px;
+      padding: 16px;
     }
-
-    .code-line-context-title {
-        padding: 5px 7px 4px;
-        color: var(--muted);
-        font-size: 0.72rem;
-        line-height: 1.2;
+    header {
+      height: 56px;
     }
-
-    .code-line-context-menu button {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        min-height: 32px;
-        padding: 0 9px;
-        border: 1px solid transparent;
-        border-radius: var(--radius-sm);
-        background: transparent;
-        color: var(--text);
-        font-size: 0.84rem;
-        font-weight: 550;
-        cursor: pointer;
+    h1 {
+      margin-top: 18px;
     }
-
-    .code-line-context-menu button:hover,
-    .code-line-context-menu button.active {
-        border-color: var(--accent-line);
-        background: var(--accent-soft);
-        color: var(--accent-strong);
+    p {
+      font-size: 14px;
     }
+    footer {
+      flex-direction: column-reverse;
+      gap: 12px;
+    }
+    .bar {
+      height: 50px;
+      padding: 0 8px;
+    }
+    .actions,
+    .tabs,
+    button,
+    .bar {
+      gap: 4px;
+    }
+    button,
+    .actions button {
+      font-size: 13px;
+      padding: 9px 6px;
+    }
+    .actions {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .actions :global(svg),
+    .example :global(svg) {
+      display: none;
+    }
+  }
 </style>

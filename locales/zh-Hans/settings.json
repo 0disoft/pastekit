@@ -1,0 +1,16 @@
+{
+  "theme": "代码主题",
+  "mono": "单色",
+  "numbers": "行号",
+  "showFile": "显示文件名",
+  "filename": "文件名",
+  "highlight": "高亮行",
+  "find": "搜索语言",
+  "searchHint": "按语言、别名或文件名搜索",
+  "recent": "最近使用",
+  "all": "所有语言",
+  "noMatch": "没有匹配项。",
+  "auto": "根据文件名判断",
+  "fileHint": "选择“根据文件名判断”即可使用扩展名。",
+  "fenceHelp": "可在代码块的起始行设置文件名和高亮行。"
+}

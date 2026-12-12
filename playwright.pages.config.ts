@@ -9,7 +9,7 @@ export default defineConfig({
   grep: /@pages-smoke/,
   retries: 0,
   workers: 1,
-  use: { ...config.use, baseURL, trace: "retain-on-failure" },
+  use: { ...config.use, baseURL: baseURL + "legacy/", trace: "retain-on-failure" },
   webServer: {
     command: `bun tests/fixtures/serve-pages-build.ts ${port}`,
     url: baseURL,

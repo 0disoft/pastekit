@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 
-const target = process.argv[2] ?? "http://127.0.0.1:4173/";
+const target = process.argv[2] ?? "http://127.0.0.1:4173/legacy/";
 const runs = 7;
 const browser = await chromium.launch();
 

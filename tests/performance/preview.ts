@@ -9,7 +9,7 @@ if (selectedSize !== undefined && !defaultSizes.includes(selectedSize)) {
 }
 const sizes = selectedSize === undefined ? defaultSizes : [selectedSize];
 const iterations = 20;
-const target = process.argv[2] ?? "http://127.0.0.1:4173/";
+const target = process.argv[2] ?? "http://127.0.0.1:4173/legacy/";
 
 function marker(iteration: number) {
   return `BENCHMARK_EDIT_${iteration}_END`;

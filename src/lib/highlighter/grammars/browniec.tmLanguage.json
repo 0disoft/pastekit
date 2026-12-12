@@ -2,9 +2,39 @@
   "name": "browniec",
   "scopeName": "source.browniec",
   "patterns": [
-    { "include": "#block-comment" },
-    { "match": "//.*$", "name": "comment.line.double-slash.browniec" },
-    { "include": "#string" },
+    {
+      "include": "#block-comment"
+    },
+    {
+      "match": "//.*$",
+      "name": "comment.line.double-slash.browniec"
+    },
+    {
+      "include": "#byte-string"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "match": "\\b_\\b",
+      "name": "constant.language.browniec"
+    },
+    {
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*::)",
+      "name": "entity.name.namespace.browniec"
+    },
+    {
+      "match": "(?<=\\.)\\b(?:len|is_some|is_none|is_ok|is_err)\\b(?!\\s*\\()",
+      "name": "variable.other.property.browniec"
+    },
+    {
+      "match": "(?<=\\.|::)\\b(?:empty|len|read|write|push|reserve|append|copy|view)(?=\\s*\\()",
+      "name": "support.function.browniec"
+    },
+    {
+      "match": "\\bAllocError\\b(?=\\s*(?:[,>]|[A-Za-z_]))",
+      "name": "entity.name.type.browniec"
+    },
     {
       "match": "\\b(?:as|break|case|continue|else|for|if|import|module|return|switch|unsafe|while)\\b",
       "name": "keyword.control.browniec"
@@ -21,13 +51,16 @@
       "match": "\\b(?:false|null|true)\\b|(?<![A-Za-z0-9_])\\.(?:none\\b|(?:err|ok|some)\\b(?=\\s*\\())",
       "name": "constant.language.browniec"
     },
-    { "match": "\\b[0-9]+\\b", "name": "constant.numeric.browniec" },
+    {
+      "match": "\\b[0-9]+\\b",
+      "name": "constant.numeric.browniec"
+    },
     {
       "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()",
       "name": "entity.name.function.browniec"
     },
     {
-      "match": "<<=|>>=|==|!=|<=|>=|&&|\\|\\||<<|>>|[+*/%&^|\\-]=|\\.\\.|[?=+*/%!~&|^<>\\-]",
+      "match": "::|<<=|>>=|==|!=|<=|>=|&&|\\|\\||<<|>>|[+*/%&^|\\-]=|\\.\\.|[?=+*/%!~&|^<>\\-]",
       "name": "keyword.operator.browniec"
     }
   ],
@@ -36,16 +69,43 @@
       "begin": "/\\*",
       "end": "\\*/",
       "name": "comment.block.browniec",
-      "patterns": [{ "include": "#block-comment" }]
+      "patterns": [
+        {
+          "include": "#block-comment"
+        }
+      ]
     },
     "string": {
-      "begin": "\\bb\"|\"",
+      "begin": "\"",
       "end": "\"|$",
       "name": "string.quoted.double.browniec",
       "patterns": [
         {
           "match": "\\\\(?:[\\\\\"nrt0]|x[0-9a-fA-F]{2}|u\\{[0-9a-fA-F]{1,6}\\})",
           "name": "constant.character.escape.browniec"
+        },
+        {
+          "match": "\\\\.",
+          "name": "invalid.illegal.escape.browniec"
+        }
+      ]
+    },
+    "byte-string": {
+      "begin": "\\bb\"",
+      "end": "\"|$",
+      "name": "string.quoted.double.browniec",
+      "patterns": [
+        {
+          "match": "\\\\(?:[\\\\\"nrt0]|x[0-9a-fA-F]{2})",
+          "name": "constant.character.escape.browniec"
+        },
+        {
+          "match": "\\\\u\\{[0-9a-fA-F]{1,6}\\}",
+          "name": "invalid.illegal.escape.browniec"
+        },
+        {
+          "match": "\\\\.",
+          "name": "invalid.illegal.escape.browniec"
         }
       ]
     }

@@ -33,6 +33,8 @@ jobs:
 
       - name: Check Svelte
         run: bun run check
+      - name: Verify Saylo types
+        run: bun run i18n:types && git diff --exit-code -- src/generated.d.ts
 
       - name: Check TypeScript 7
         run: bun run typecheck:go
@@ -71,8 +73,23 @@ jobs:
       - name: Install browser engines and system dependencies
         run: bunx --no-install playwright install --with-deps chromium firefox webkit
 
+      - name: Compare pasted content in local editors
+        run: |
+          (cd tests/compat && bun install --ignore-scripts --frozen-lockfile)
+          bun run test:compat
+
       - name: Browser tests
         run: bun run test:e2e
+
+      - name: Check PasteKit performance on the production artifact
+        run: |
+          bun run preview --host 127.0.0.1 --strictPort &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/ >/dev/null
+          bun tests/performance/pastekit-profiles.ts
+          bun run bench:pastekit http://127.0.0.1:4173/ --check
+          bun tests/performance/pastekit-responsiveness.ts http://127.0.0.1:4173/ --check
 
       - name: Upload failure diagnostics
         if: failure()

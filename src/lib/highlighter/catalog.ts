@@ -1,5 +1,5 @@
-import type { LanguageInput, LanguageRegistration } from "shiki/core";
-import type { EditorKeywordProfile } from "#lib/editor/editor-code-keywords.ts";
+import type { LanguageInput } from "shiki/core";
+import type { EditorKeywordProfile } from "./keywords";
 
 export type EditorHighlightProfile = {
   readonly keywords?: EditorKeywordProfile;
@@ -56,18 +56,15 @@ export const supportedLanguages = [
     id: "fairyc",
     label: "Fairy C",
     group: "native",
-    aliases: ["fy"],
-    loadGrammar: () =>
-      import("./grammars/fairyc.tmLanguage.json").then(
-        (module) => ({ ...module.default, name: "fairyc" }) as LanguageRegistration,
-      ),
+    aliases: ["fy", "fairy-c"],
+    loadGrammar: () => import("./grammars/fairyc").then((module) => module.default),
     editor: { ...slashComments, keywords: "fairyc" },
   },
   {
     id: "browniec",
     label: "Brownie C",
     group: "native",
-    aliases: ["brc"],
+    aliases: ["brc", "brownie-c"],
     loadGrammar: () =>
       import("./grammars/browniec.tmLanguage.json").then((module) => module.default),
     editor: { ...slashComments, keywords: "browniec" },
@@ -352,36 +349,40 @@ export const supportedThemes = [
   { id: "light-plus", label: "VS Code Light+" },
 ] as const satisfies readonly { id: string; label: string }[];
 
-export type DcLanguageId = (typeof supportedLanguages)[number]["id"];
-export type DcThemeId = (typeof supportedThemes)[number]["id"];
+export type LanguageId = (typeof supportedLanguages)[number]["id"];
+export type ThemeId = (typeof supportedThemes)[number]["id"];
 
-export const defaultLanguage: DcLanguageId = "cpp";
-export const defaultTheme: DcThemeId = "catppuccin-mocha";
+export const defaultLanguage: LanguageId = "cpp";
+export const defaultTheme: ThemeId = "catppuccin-mocha";
 
-const languageById = new Map<string, SupportedLanguage<DcLanguageId>>();
-const languageByFence = new Map<string, DcLanguageId>();
-for (const entry of supportedLanguages as readonly SupportedLanguage<DcLanguageId>[]) {
+const languageById = new Map<string, SupportedLanguage<LanguageId>>();
+const languageByFence = new Map<string, LanguageId>();
+for (const entry of supportedLanguages as readonly SupportedLanguage<LanguageId>[]) {
   languageById.set(entry.id, entry);
   languageByFence.set(entry.id, entry.id);
   for (const alias of entry.aliases ?? []) languageByFence.set(alias, entry.id);
 }
 
-export function isSupportedLanguage(value: string): value is DcLanguageId {
+export function isSupportedLanguage(value: string): value is LanguageId {
   return languageById.has(value);
 }
 
-export function languageDefinition(id: DcLanguageId): SupportedLanguage<DcLanguageId> {
+export function languageDefinition(id: LanguageId): SupportedLanguage<LanguageId> {
   return languageById.get(id)!;
 }
 
-export function resolveMarkdownLanguage(value: string | undefined): DcLanguageId | undefined {
+export function resolveMarkdownLanguage(value: string | undefined): LanguageId | undefined {
   return value === undefined ? undefined : languageByFence.get(value.trim().toLowerCase());
 }
 
-export function isSupportedTheme(value: string): value is DcThemeId {
+export function isSupportedTheme(value: string): value is ThemeId {
   return supportedThemes.some((theme) => theme.id === value);
 }
 
-export function shikiLanguageFor(language: DcLanguageId): string {
+export function shikiLanguageFor(language: LanguageId): string {
   return languageDefinition(language).shikiLanguage ?? language;
 }
+
+// Keep legacy editor type imports valid.
+export type DcLanguageId = LanguageId;
+export type DcThemeId = ThemeId;

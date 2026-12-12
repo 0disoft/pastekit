@@ -26,14 +26,14 @@ test(
   "reopens, edits and exports a saved draft offline with an uncached grammar",
   { tag: "@pages-smoke" },
   async ({ page, context, baseURL }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/"), "served by the Pages artifact fixture");
+    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "served by the Pages artifact fixture");
     const editor = await openPreparedEditor(page);
     const online = "연결되어 있을 때 저장한 오프라인 초안";
     await editor.locator("p").first().fill(online);
     await expect.poll(async () => JSON.stringify(await readActiveDraft(page))).toContain(online);
 
     const grammar = await page.evaluate(async () => {
-      const manifest = await fetch("./offline-optional.json");
+      const manifest = await fetch("../offline-optional.json");
       const optional: string[] = await manifest.json();
       const keys = await caches.keys();
       const appCache = keys.find((name) => name.startsWith("dc-code-paste:"));
@@ -42,14 +42,18 @@ test(
       return {
         optionalCount: optional.length,
         cachedOptional: (
-          await Promise.all(optional.map((path) => cache.match(new URL(path, document.baseURI))))
+          await Promise.all(
+            optional.map((path) => cache.match(new URL("../" + path, document.baseURI))),
+          )
         ).some(Boolean),
       };
     });
     expect(grammar.optionalCount).toBeGreaterThan(10);
     expect(grammar.cachedOptional).toBe(false);
 
-    await context.addCookies([{ name: "dc-test-offline", value: "true", url: page.url() }]);
+    await context.addCookies([
+      { name: "dc-test-offline", value: "true", url: new URL("..", page.url()).href },
+    ]);
     await context.setOffline(true);
     await page.reload();
     await expect(editor).toContainText(online);
@@ -94,7 +98,7 @@ test(
   "rebuilds the offline shell during an online visit after Cache Storage is cleared",
   { tag: "@pages-smoke" },
   async ({ page, context, baseURL }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/"), "served by the Pages artifact fixture");
+    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "served by the Pages artifact fixture");
     const editor = await openPreparedEditor(page);
     const draft = "캐시 삭제 후 다시 열 초안";
     await editor.locator("p").first().fill(draft);
@@ -111,12 +115,16 @@ test(
       .poll(() =>
         page.evaluate(async (key) => {
           const cache = await caches.open(key);
-          return Boolean(await cache.match((await navigator.serviceWorker.ready).scope));
+          return Boolean(
+            await cache.match(new URL("legacy/", (await navigator.serviceWorker.ready).scope)),
+          );
         }, cacheName),
       )
       .toBe(true);
 
-    await context.addCookies([{ name: "dc-test-offline", value: "true", url: page.url() }]);
+    await context.addCookies([
+      { name: "dc-test-offline", value: "true", url: new URL("..", page.url()).href },
+    ]);
     await context.setOffline(true);
     await page.reload();
     await expect(editor).toContainText(draft);
@@ -128,9 +136,9 @@ test(
   "waits for a successful draft save before applying a worker update",
   { tag: "@pages-smoke" },
   async ({ page, baseURL }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/"), "served by the Pages artifact fixture");
+    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "served by the Pages artifact fixture");
     const editor = await openPreparedEditor(page);
-    const response = await page.request.post("./__test/service-worker-update");
+    const response = await page.request.post("../__test/service-worker-update");
     expect(response.status()).toBe(204);
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
     const update = page.getByRole("button", { name: "저장 후 업데이트" });

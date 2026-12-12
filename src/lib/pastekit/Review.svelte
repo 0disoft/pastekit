@@ -1,0 +1,168 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import type { Translate } from "@0disoft/saylo-core";
+  import type { AppSchema } from "../../generated";
+  import type { Transfer } from "./transfer";
+  import type { SourceBlock } from "../converter/types";
+  import type { Payload } from "./copy-controller.svelte";
+  import type { Repair } from "./compare";
+
+  import { outputQuality } from "./quality";
+  import Parts from "./Parts.svelte";
+  import { groupDiagnostics } from "./diagnostics";
+  import { resolveRelative } from "../converter/links";
+  import { resolvedLink } from "./compare";
+  let {
+    t,
+    basis,
+    busy,
+    location,
+    repair,
+    write,
+    review,
+    showRisks,
+    baseUrl,
+    onedit,
+  }: {
+    t: Translate<AppSchema>;
+    basis: Transfer;
+    busy: boolean;
+    location: Snippet<[SourceBlock]>;
+    repair: Snippet<[Repair]>;
+    write: (payload: Payload, whole?: boolean) => Promise<boolean>;
+    review: boolean;
+    showRisks: boolean;
+    baseUrl: string;
+    onedit: () => void;
+  } = $props();
+  const quality = $derived(basis.kind === "rich" ? outputQuality(basis.output) : undefined);
+  let conversionLimit = $state(25);
+  let base = $state("");
+  const sampleBase = new URL("https://example.invalid/");
+  const conversion = $derived.by(() => {
+    const byId = new Map(basis.output.blocks.map((b) => [b.id, b]));
+    return groupDiagnostics(basis.output.diagnostics, true).flatMap((issue) => {
+      const block = byId.get(issue.blockId ?? "");
+      if (!block) return [];
+      return [
+        {
+          block,
+          risk: issue.code === "wide-table",
+          message: t(issue.message, { count: issue.count }),
+          links:
+            issue.code === "unresolved-link"
+              ? block.unresolved?.filter(({ href }) => resolveRelative(href, sampleBase))
+              : undefined,
+        },
+      ];
+    });
+  });
+  const changes = $derived(conversion.filter((issue) => !issue.risk));
+  const warnings = $derived(conversion.filter((issue) => issue.risk));
+</script>
+
+{#if quality && showRisks && (quality.risks.length || warnings.length)}
+  <section class="forecast">
+    <h3>{t("compare:risks")}</h3>
+    {#each quality.risks as risk}<p>{t(`compare:${risk}` as const)}</p>{/each}
+    {#each warnings.slice(0, conversionLimit) as issue}<p>{issue.message}</p>
+      {@render location(issue.block)}{/each}
+    {#if warnings.length > conversionLimit}<button onclick={() => (conversionLimit += 25)}>
+        {t("compare:more")}
+      </button>{/if}
+  </section>
+{/if}
+{#if quality && (changes.length || quality.changes.length)}
+  <h3>{t("compare:conversion")}</h3>
+  {#each quality.changes as change}
+    <div class="item">{t(`compare:${change.key}` as const, { count: change.count })}</div>
+  {/each}
+  {#each changes.slice(0, conversionLimit) as issue}
+    <div class="item">
+      {issue.message}
+      {@render location(issue.block)}
+      {#if issue.links?.length}
+        <label>
+          {t("app:base")}<input
+            type="url"
+            autocomplete="off"
+            placeholder="https://example.org/"
+            oninput={onedit}
+            bind:value={base}
+          />
+        </label>
+        {#each issue.links as link}
+          {@const fixed = resolvedLink(link.label, link.href, base)}
+          <div>{fixed?.text ?? link.href}</div>
+          {#if fixed}{@render repair(fixed)}{:else if base}<small class="changed">
+              {t("app:unresolved", { count: 1 })}
+            </small>{/if}
+        {/each}
+      {/if}
+    </div>
+  {/each}
+  {#if changes.length > conversionLimit}<button onclick={() => (conversionLimit += 25)}>
+      {t("compare:more")}
+    </button>{/if}
+{/if}
+{#if review && basis.output.fragments?.length}
+  <Parts {t} output={basis.output} source={basis.source} {baseUrl} {busy} {write} {onedit} />
+{/if}
+
+<style>
+  .forecast {
+    background: #fff7e6;
+    color: #774214;
+    border-radius: 10px;
+    padding: 12px;
+    margin: 12px 0;
+  }
+  .forecast h3 {
+    margin: 0;
+  }
+  .forecast p {
+    margin: 6px 0 0;
+    line-height: 1.5;
+  }
+  h3 {
+    font-size: 15px;
+    margin: 16px 0 6px;
+  }
+  .item {
+    padding: 12px;
+    border-radius: 10px;
+    background: #f6f7fb;
+    margin-bottom: 10px;
+  }
+  .changed {
+    color: #a03516;
+  }
+  button {
+    border: 0;
+    padding: 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #f6f7fb;
+    font: 600 14px system-ui;
+    color: inherit;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  input {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    padding: 8px;
+    font: inherit;
+    border: 1px solid #d6daea;
+    border-radius: 8px;
+    background: white;
+    color: inherit;
+  }
+</style>
