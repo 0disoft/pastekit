@@ -298,6 +298,7 @@ test("does not report a newer cross-tab record as recopied while an older write 
   await applyMarkdown(page, "# 먼저 복사\n\n기존 결과");
   await page.locator('[data-copy-trigger="preview"]').click();
   await expect.poll(() => readWorkspaceRaw(page, "copies")).not.toBeNull();
+  await expect.poll(() => readWorkspaceRaw(page, "content")).toContain("기존 결과");
   const other = await context.newPage();
   await captureClipboard(other);
   await other.goto("./");
