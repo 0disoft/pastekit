@@ -79,7 +79,7 @@
   "asTsv": "已将 {count} 个表格转为制表符分隔的文本。",
   "asMono": "已将 {count} 个代码块设为单色。",
   "asCodeText": "已将 {count} 个代码块转为纯文本。",
-  "asUrl": "已显示 {count} 个链接的地址。",
+  "asUrl": "已为 {count} 个链接附加地址。",
   "asBold": "已将 {count} 个标题改为粗体。",
   "asMarkers": "已用文本符号表示 {count} 个列表和引用。",
   "asIndent": "已在 {count} 个代码块中使用不换行空格缩进。",

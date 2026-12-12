@@ -1,7 +1,8 @@
-import type { Token } from "markdown-it";
+import type { Env, Token } from "markdown-it";
 import { parser as md, type parseMarkdown } from "../markdown";
 import { createCodeRenderer, fenceOptions } from "./code";
-import type { ConversionDiagnostic, ConversionOptions } from "../types";
+import { renderFacts } from "./facts";
+import type { ConversionDiagnostic, ConversionOptions, RenderFacts } from "../types";
 
 import { protectIndent } from "../indent";
 import { policies, type DestinationPolicy } from "../profiles";
@@ -10,6 +11,10 @@ import { linkSuffix, renderPlainText } from "./plain-text";
 md.renderer.rules.image = (tokens, i) => md.utils.escapeHtml(tokens[i].content);
 md.renderer.rules.fence = md.renderer.rules.code_block = (tokens, i) =>
   String(tokens[i].meta?.html ?? "");
+
+interface RenderEnv extends Env {
+  facts?: RenderFacts;
+}
 
 const renderers = new WeakMap<DestinationPolicy, typeof md.renderer>();
 function rendererFor(policy: DestinationPolicy) {
@@ -27,13 +32,15 @@ function rendererFor(policy: DestinationPolicy) {
     attributes.set(type, (extras.get(type) ?? "") + ' style="' + md.utils.escapeHtml(style) + '"');
   }
   if (policy.capabilities.headings === "bold") {
-    renderer.rules.heading_open = (tokens, i) =>
-      "<p" + md.renderer.renderAttrs(tokens[i]) + "><strong>";
+    renderer.rules.heading_open = (tokens, i, _options, env?: RenderEnv) => {
+      if (env?.facts) env.facts.boldHeadings++;
+      return "<p" + md.renderer.renderAttrs(tokens[i]) + "><strong>";
+    };
     renderer.rules.heading_close = () => "</strong></p>\n";
   }
   if (policy.capabilities.links === "inline-url") {
     renderer.rules.link_open = () => "";
-    renderer.rules.link_close = (tokens, i, _options, env) => {
+    renderer.rules.link_close = (tokens, i, _options, env?: RenderEnv) => {
       let start = i - 1;
       while (start >= 0 && tokens[start].type !== "link_open") start--;
       if (start < 0) return "";
@@ -42,9 +49,12 @@ function rendererFor(policy: DestinationPolicy) {
         .map((t) => t.content)
         .join("");
       const href = String(tokens[start].attrGet("href") ?? "");
-      return md.utils.escapeHtml(
-        linkSuffix(label, env?.links instanceof Map ? (env.links.get(href) ?? href) : href),
+      const suffix = linkSuffix(
+        label,
+        env?.links instanceof Map ? (env.links.get(href) ?? href) : href,
       );
+      if (env?.facts && suffix) env.facts.expandedLinks++;
+      return md.utils.escapeHtml(suffix);
     };
   }
   renderer.renderAttrs = (token) => {
@@ -74,34 +84,50 @@ function renderPart(
   renderer: typeof md.renderer,
   tokens: Token[],
   mode: DestinationPolicy["capabilities"]["tables"],
+  facts: RenderFacts,
 ) {
-  if (mode === "html") return renderer.render(tokens, md.options, {});
+  if (mode === "html") return renderer.render(tokens, md.options, { facts });
   let start = 0,
     html = "";
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i].type !== "table_open") continue;
-    html += renderer.render(tokens.slice(start, i), md.options, {});
+    html += renderer.render(tokens.slice(start, i), md.options, { facts });
     const from = i;
     while (i < tokens.length && tokens[i].type !== "table_close") i++;
     start = i + 1;
     const tables: string[] = [];
-    const plain = renderPlainText(tokens.slice(from, start), tables);
+    const plain = renderPlainText(tokens.slice(from, start), tables, undefined, undefined, facts);
+    if (mode === "tsv") facts.tsvTables++;
+    else facts.textTables++;
     const text = mode === "tsv" ? tables[0] : plain.replaceAll("\t", " | ");
     html += "<pre>" + md.utils.escapeHtml(text) + "</pre>\n";
   }
-  return html + renderer.render(tokens.slice(start), md.options, {});
+  return html + renderer.render(tokens.slice(start), md.options, { facts });
 }
 
 // Reuse the plain renderer for structure, including nested tables and quotes.
 // Only the rich representation gets padding. Text and spreadsheet bytes stay stable.
-export function portableHtml(tokens: Token[], links?: ReadonlyMap<string, string>) {
+export function portableHtml(
+  tokens: Token[],
+  links?: ReadonlyMap<string, string>,
+  policy = policies.portable,
+  facts?: RenderFacts,
+) {
   if (tokens[0].type === "heading_open" || tokens[0].type === "paragraph_open") {
-    return rendererFor(policies.portable).render(tokens, md.options, { links });
+    return rendererFor(policy).render(tokens, md.options, { links, facts });
   }
-  const content = renderPlainText(tokens, [], links, (value, kind) => {
-    const safe = md.utils.escapeHtml(kind === "code" ? protectIndent(value) : value);
-    return kind === "heading_open" ? "<strong>" + safe + "</strong>" : safe;
-  });
+  const content = renderPlainText(
+    tokens,
+    [],
+    links,
+    (value, kind) => {
+      if (facts && kind === "heading_open") facts.boldHeadings++;
+      if (facts && kind === "table") facts.textTables++;
+      const safe = md.utils.escapeHtml(kind === "code" ? protectIndent(value) : value);
+      return kind === "heading_open" ? "<strong>" + safe + "</strong>" : safe;
+    },
+    facts,
+  );
   return '<p style="white-space:pre-wrap;font-family:monospace">' + content + "</p>\n";
 }
 
@@ -111,10 +137,11 @@ export async function renderHtml(
   diagnostics: ConversionDiagnostic[],
   policy: DestinationPolicy,
   options: ConversionOptions,
+  facts = renderFacts(),
 ) {
   const { body } = policy.presentation;
   const renderer = rendererFor(policy);
-  const renderCode = createCodeRenderer(policy, options, diagnostics);
+  const renderCode = createCodeRenderer(policy, options, diagnostics, facts);
   let start = performance.now();
   // Rendering must never write destination styles or highlighted HTML back
   // into the parsed document shared by successive or overlapping requests.
@@ -146,9 +173,9 @@ export async function renderHtml(
       ["table_open", "blockquote_open", "ordered_list_open", "bullet_list_open"].includes(
         tokens[i].type,
       )
-        ? portableHtml(part)
-        : renderPart(renderer, part, policy.capabilities.tables);
+        ? portableHtml(part, undefined, policy, facts)
+        : renderPart(renderer, part, policy.capabilities.tables, facts);
     return { blockId: String(tokens[i].meta!.blockId), start, end: html.length, text: parts[n] };
   });
-  return { html: html + "</div>", fragments };
+  return { html: html + "</div>", fragments, rendering: facts };
 }

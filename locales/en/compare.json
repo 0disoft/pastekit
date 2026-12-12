@@ -79,7 +79,7 @@
   "asTsv": "Tables shown as tab-separated values ({count})",
   "asMono": "Code blocks shown in one color ({count})",
   "asCodeText": "Code blocks shown as plain text ({count})",
-  "asUrl": "Links shown with their addresses ({count})",
+  "asUrl": "Links with an address appended ({count})",
   "asBold": "Headings shown in bold ({count})",
   "asMarkers": "Lists and quotes shown with text markers ({count})",
   "asIndent": "Code blocks using nonbreaking spaces for indentation ({count})",

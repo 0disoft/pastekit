@@ -1,3 +1,4 @@
+import type { RenderFacts } from "../types";
 import { alignColumns } from "./columns";
 import type { Token } from "markdown-it";
 
@@ -8,7 +9,7 @@ export function linkSuffix(label: string, href: string) {
       : href
     : "";
 }
-function inlineText(tokens: Token[], links?: ReadonlyMap<string, string>) {
+function inlineText(tokens: Token[], links?: ReadonlyMap<string, string>, facts?: RenderFacts) {
   let text = "";
   let linkStart = 0,
     href = "";
@@ -21,7 +22,9 @@ function inlineText(tokens: Token[], links?: ReadonlyMap<string, string>) {
         break;
       case "link_close": {
         const label = text.slice(linkStart);
-        text += linkSuffix(label, href);
+        const suffix = linkSuffix(label, href);
+        if (facts && suffix) facts.expandedLinks++;
+        text += suffix;
         break;
       }
       case "softbreak":
@@ -49,6 +52,7 @@ export function renderPlainText(
   tables: string[] = [],
   links?: ReadonlyMap<string, string>,
   portable?: (value: string, kind: string) => string,
+  facts?: RenderFacts,
 ) {
   const emit = (value: string, kind: string) => (portable ? portable(value, kind) : value);
   let cursor = 0;
@@ -60,7 +64,10 @@ export function renderPlainText(
       switch (token.type) {
         case "inline":
           parts.push(
-            emit(inlineText(token.children ?? [], links), tokens[cursor - 2]?.type ?? "inline"),
+            emit(
+              inlineText(token.children ?? [], links, facts),
+              tokens[cursor - 2]?.type ?? "inline",
+            ),
           );
           break;
         case "fence":
@@ -71,6 +78,7 @@ export function renderPlainText(
           parts.push("---");
           break;
         case "blockquote_open":
+          if (facts) facts.markedContainers++;
           parts.push(
             blocks("blockquote_close")
               .split("\n")
@@ -80,6 +88,7 @@ export function renderPlainText(
           break;
         case "ordered_list_open":
         case "bullet_list_open": {
+          if (facts) facts.markedContainers++;
           const ordered = token.type === "ordered_list_open";
           let index = Number(token.attrGet("start") ?? 1);
           const items: string[] = [];
@@ -102,7 +111,7 @@ export function renderPlainText(
             if (cell.type === "table_close") break;
             if (cell.type === "tr_open") cells = [];
             if (cell.type === "inline")
-              cells.push(inlineText(cell.children ?? [], links).replace(/[\t\r\n]/g, " "));
+              cells.push(inlineText(cell.children ?? [], links, facts).replace(/[\t\r\n]/g, " "));
             if (cell.type === "tr_close") {
               rows.push(cells.join("\t"));
               safeRows.push(cells.map(spreadsheetCell).join("\t"));

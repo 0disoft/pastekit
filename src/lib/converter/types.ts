@@ -42,7 +42,21 @@ export interface Fragment {
   text: string;
 }
 
+// Aggregate facts about the emitted HTML, independent of warnings and of the receiving editor.
+export interface RenderFacts {
+  textTables: number;
+  tsvTables: number;
+  monoCode: number;
+  plainCode: number;
+  coloredCode: number;
+  protectedIndent: number;
+  expandedLinks: number;
+  boldHeadings: number;
+  markedContainers: number;
+}
+
 export interface ConversionReport {
+  rendering?: RenderFacts;
   fragments?: Fragment[];
   contractVersion: 1;
   sourceRevision: number;
@@ -68,6 +82,7 @@ export function availableOutput(report: ConversionReport): ConversionResult | un
     stats,
     blocks: report.blocks,
     fragments: report.fragments,
+    rendering: report.rendering,
     sourceRevision: report.sourceRevision,
     profile: report.profile,
   };
@@ -75,7 +90,7 @@ export function availableOutput(report: ConversionReport): ConversionResult | un
 
 export interface ConversionResult extends Pick<
   ConversionReport,
-  "blocks" | "sourceRevision" | "profile" | "fragments"
+  "blocks" | "sourceRevision" | "profile" | "fragments" | "rendering"
 > {
   html: string;
   text: string;

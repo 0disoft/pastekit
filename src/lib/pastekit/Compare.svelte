@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { destinations } from "../converter/destinations";
   import Review from "./Review.svelte";
   import PasteResults from "./PasteResults.svelte";
   import { onMount, onDestroy } from "svelte";
@@ -173,7 +174,7 @@
       {:else}<strong>{t("app:preview")}</strong>{/if}
     </label>
     <small>
-      {t(`app:${basis.output.profile}` as const)} · {t(
+      {t(destinations[basis.output.profile].label)} · {t(
         basis.kind === "table" ? "app:copyTable" : (`app:${basis.kind}` as const),
       )}
     </small>

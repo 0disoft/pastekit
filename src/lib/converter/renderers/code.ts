@@ -1,4 +1,4 @@
-import { protectIndent } from "../indent";
+import { protectedCode, renderFacts } from "./facts";
 import { resolveMarkdownLanguage } from "../../highlighter/catalog";
 import { normalizeCodeFilename } from "../../highlighter/code-block-metadata";
 import { readCodeFenceMetadata } from "../../highlighter/fence-metadata";
@@ -49,6 +49,7 @@ export function createCodeRenderer(
   policy: DestinationPolicy,
   options: ConversionOptions,
   diagnostics: ConversionDiagnostic[],
+  facts = renderFacts(),
 ) {
   const {
     theme = "github-light",
@@ -67,9 +68,14 @@ export function createCodeRenderer(
     const label = name
       ? `<div style="font:600 13px/1.6 monospace;overflow-wrap:anywhere;margin:8px 0 4px">${md.utils.escapeHtml(name)}</div>`
       : "";
-    if (policy.capabilities.code === "plain")
+    if (policy.capabilities.code === "plain") {
+      facts.plainCode++;
       return label + basicCode(source, "white-space:pre-wrap");
-    const plain = () => (policy.capabilities.protectIndent ? protectIndent(source) : source);
+    }
+    const plain = () => {
+      facts.monoCode++;
+      return policy.capabilities.protectIndent ? protectedCode(source, facts) : source;
+    };
     const language = resolveMarkdownLanguage(hint);
     if (!language && hint && !/^(txt|text|plaintext|plain)$/i.test(hint))
       diagnostics.push({ code: "unknown-language", language: hint });
@@ -100,13 +106,16 @@ export function createCodeRenderer(
     const cached = cache?.get(key);
 
     try {
-      if (cached !== undefined) return label + decorateSnippet(cached, style, format);
-      const { highlightSnippet } = await import("../../highlighter/snippet");
-      signal?.throwIfAborted();
-      const result = await highlightSnippet(source, language, dark, signal);
-      signal?.throwIfAborted();
-      const html = decorateSnippet(result, style, format);
-      cache?.set(key, result);
+      let tokens = cached;
+      if (tokens === undefined) {
+        const { highlightSnippet } = await import("../../highlighter/snippet");
+        signal?.throwIfAborted();
+        tokens = await highlightSnippet(source, language, dark, signal);
+        signal?.throwIfAborted();
+      }
+      const html = decorateSnippet(tokens, style, format);
+      if (cached === undefined) cache?.set(key, tokens);
+      if (tokens.includes('<span style="color:')) facts.coloredCode++;
       return label + html;
     } catch {
       signal?.throwIfAborted();

@@ -1,4 +1,4 @@
-import { bodyStyles, type OutputProfile } from "./destinations";
+import { destinations, profiles, type Destination, type OutputProfile } from "./destinations";
 export { profiles, type OutputProfile } from "./destinations";
 
 export interface Capabilities {
@@ -9,8 +9,11 @@ export interface Capabilities {
   headings: "semantic" | "bold";
   links: "anchor" | "inline-url";
 }
-export interface DestinationPolicy {
-  id: OutputProfile;
+
+export interface DestinationPolicy extends Pick<
+  Destination,
+  "id" | "group" | "verification" | "label" | "hint"
+> {
   capabilities: Readonly<Capabilities>;
   presentation: StylePolicy;
 }
@@ -29,14 +32,13 @@ const common = {
 };
 const pre = "white-space:pre-wrap;overflow-wrap:anywhere;color:#24292f";
 
-const base: Record<"universal" | "email" | "document", StylePolicy> = {
+type Preset = Omit<StylePolicy, "body">;
+const base: Record<"universal" | "email" | "document", Preset> = {
   universal: {
-    body: bodyStyles.universal,
     code: pre + ";background:#f3f5fa;padding:16px;border-radius:8px;font:14px/1.65 monospace",
     styles: common,
   },
   email: {
-    body: bodyStyles.email,
     attributes: {
       table_open: { cellspacing: "0", cellpadding: "6", border: "1" },
       th_open: { bgcolor: "#f3f5fa" },
@@ -55,7 +57,6 @@ const base: Record<"universal" | "email" | "document", StylePolicy> = {
     },
   },
   document: {
-    body: bodyStyles.document,
     code:
       pre +
       ";font-family:Consolas,monospace;font-size:10pt;line-height:1.4;border-left:2pt solid #ccd1df;padding-left:8pt",
@@ -70,9 +71,8 @@ const base: Record<"universal" | "email" | "document", StylePolicy> = {
   },
 };
 
-const presentation: Record<OutputProfile, StylePolicy> = {
+const presentation: Record<Destination["preset"], Preset> = {
   ...base,
-  portable: base.universal,
   gmail: {
     ...base.email,
     code: base.email.code + ";margin:0 0 12px",
@@ -85,7 +85,6 @@ const presentation: Record<OutputProfile, StylePolicy> = {
   },
   googleDocs: {
     ...base.document,
-    body: bodyStyles.googleDocs,
     attributes: { table_open: { border: "1", cellspacing: "0" } },
     styles: {
       ...base.document.styles,
@@ -113,22 +112,28 @@ const rich: Capabilities = {
   links: "anchor",
   headings: "semantic",
 };
-function destination(id: OutputProfile, overrides: Partial<Capabilities> = {}): DestinationPolicy {
-  return { id, presentation: presentation[id], capabilities: { ...rich, ...overrides } };
-}
-export const policies: Record<OutputProfile, DestinationPolicy> = {
-  universal: destination("universal"),
-  email: destination("email"),
-  document: destination("document"),
-  gmail: destination("gmail"),
-  googleDocs: destination("googleDocs"),
-  word: destination("word", { code: "mono", protectIndent: true }),
-  portable: destination("portable", {
+const monochrome: Capabilities = { ...rich, code: "mono", protectIndent: true };
+const behaviors: Record<Destination["behavior"], Capabilities> = {
+  rich,
+  monochrome,
+  portable: {
+    ...monochrome,
     tables: "plain",
     headings: "bold",
     links: "inline-url",
-    code: "mono",
-    protectIndent: true,
     textContainers: true,
-  }),
+  },
 };
+
+function policy(id: OutputProfile): DestinationPolicy {
+  const { preset, behavior, body, ...details } = destinations[id];
+  return {
+    ...details,
+    presentation: { ...presentation[preset], body },
+    capabilities: behaviors[behavior],
+  };
+}
+export const policies = Object.fromEntries(profiles.map((id) => [id, policy(id)])) as Record<
+  OutputProfile,
+  DestinationPolicy
+>;

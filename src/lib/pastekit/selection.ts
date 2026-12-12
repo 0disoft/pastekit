@@ -1,3 +1,4 @@
+import { policies } from "../converter/profiles";
 import { portableHtml } from "../converter/renderers/html";
 import type { ConversionResult, SourceBlock, Fragment } from "../converter/types";
 import { documentBase } from "../converter/links";
@@ -94,8 +95,8 @@ export function selectionRenderer(output: ConversionResult, source: string, base
         const plain = renderPlainText(items, safe, links);
         edits.set(block.id, {
           html:
-            output.profile === "portable"
-              ? portableHtml(items, links)
+            policies[output.profile].capabilities.links === "inline-url"
+              ? portableHtml(items, links, policies[output.profile])
               : adjustHtml(output.html.slice(part.start, part.end), links),
           text: plain,
         });

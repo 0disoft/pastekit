@@ -33,7 +33,7 @@
   import Tools from "#lib/pastekit/Tools.svelte";
   import { locales, preferredLocale } from "#lib/pastekit/locales.ts";
   import type { OutputProfile } from "#lib/converter/index.ts";
-  import { profiles, baseProfiles, services, bodyStyles } from "#lib/converter/destinations.ts";
+  import { destinations, generalProfiles, services, isOutputProfile } from "#lib/converter/destinations.ts";
   import { checkShell, observeOfflineApp } from "#lib/offline-app.ts";
   import { documentBase } from "#lib/converter/links.ts";
   import { CopyController, type CopyKind } from "#lib/pastekit/copy-controller.svelte.ts";
@@ -151,10 +151,10 @@
   let profile = $state<OutputProfile>("universal");
   const historyProfiles = recentChoices(
     "pastekit.recentProfiles",
-    (id): id is OutputProfile => profiles.some((value) => value === id),
+    isOutputProfile,
     2,
   );
-  const hint = $derived(profile === "universal" ? t("app:note") : t(`app:${profile}Hint` as const));
+  const hint = $derived(t(destinations[profile].hint));
   let recentProfiles = $state<OutputProfile[]>([]);
   // Keep keyboard navigation stable until the native picker loses focus.
   let pendingRecent: OutputProfile[] | undefined;
@@ -166,7 +166,7 @@
     { label: t("app:recentProfiles"), ids: recentProfiles },
     {
       label: t("app:generalProfiles"),
-      ids: [...baseProfiles, "portable" as const].filter((id) => !recentProfiles.includes(id)),
+      ids: generalProfiles.filter((id) => !recentProfiles.includes(id)),
     },
     { label: t("app:serviceProfiles"), ids: services.filter((id) => !recentProfiles.includes(id)) },
   ]);
@@ -367,13 +367,16 @@
           onblur={() => {
             if (pendingRecent) recentProfiles = pendingRecent;
           }}
-          onchange={(e) => chooseProfile(e.currentTarget.value as OutputProfile)}
+          onchange={(e) => {
+            const id = e.currentTarget.value;
+            if (isOutputProfile(id)) chooseProfile(id);
+          }}
         >
           {#each groups as group}
             {#if group.ids.length}
               <optgroup label={group.label}>
                 {#each group.ids as value}<option {value}>
-                    {t(`app:${value}` as const)}
+                    {t(destinations[value].label)}
                   </option>{/each}
               </optgroup>
             {/if}
@@ -394,7 +397,7 @@
           {#if output.fragments && output.fragments.length >= 128}
             {@const parts = output.fragments}
             {@const size = Math.ceil(parts.length / 1024)}
-            <div class="long-preview" style={bodyStyles[output.profile]}>
+            <div class="long-preview" style={destinations[output.profile].body}>
               {#each { length: Math.ceil(parts.length / size) } as _, i}
                 {@html output.html.slice(
                   parts[i * size].start,

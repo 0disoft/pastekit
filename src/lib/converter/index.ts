@@ -3,6 +3,7 @@ export { profiles, type OutputProfile } from "./profiles";
 import { parseMarkdown } from "./markdown";
 import { createCodeRenderer } from "./renderers/code";
 import { languageFromFilename } from "../highlighter/language-search";
+import { renderFacts } from "./renderers/facts";
 import { renderHtml } from "./renderers/html";
 import { renderPlainText } from "./renderers/plain-text";
 import type {
@@ -17,6 +18,7 @@ export {
   type ConversionReport,
   type ConversionDiagnostic,
   type ConversionResult,
+  type RenderFacts,
   type ConversionOptions,
   type Mode,
 } from "./types";
@@ -86,6 +88,7 @@ export function createConverter() {
       const textIssues = diagnostics.filter(
         (d) => d.code === "image-alt-only" || d.code === "unresolved-link",
       );
+      const rendering = renderFacts();
       let html: string;
       let fragments: ConversionReport["fragments"];
       if (prepared) {
@@ -95,11 +98,12 @@ export function createConverter() {
           diagnostics,
           policies[profile],
           options,
+          rendering,
         ));
       } else {
         const hint =
           language === "auto" ? (languageFromFilename(options.filename ?? "") ?? "") : language;
-        html = await createCodeRenderer(policies[profile], options, diagnostics)(
+        html = await createCodeRenderer(policies[profile], options, diagnostics, rendering)(
           source,
           hint,
           options.filename,
@@ -118,6 +122,7 @@ export function createConverter() {
       return {
         ...identity,
         fragments,
+        rendering,
         blocks: document?.blocks ?? [
           {
             id: "b0",

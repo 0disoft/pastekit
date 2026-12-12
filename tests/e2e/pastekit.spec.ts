@@ -1160,3 +1160,27 @@ test("records an unverified manual selection only after a trusted copy", async (
   await pasteResult(page, "", "First");
   await expect(dialog.locator("li")).toContainText("Matches");
 });
+
+test("reviews actual link expansions across destination changes in a worker", async ({ page }) => {
+  await page.goto("../");
+  const editor = page.locator("html[lang=en] main.ready textarea").first();
+  await editor.fill(
+    "<https://example.org/> [Guide](https://example.org/)\n\n" + "body\n\n".repeat(310),
+  );
+  const picker = page.getByLabel("Paste destination");
+  const review = page.getByRole("button", { name: "Review before copying" });
+  await picker.selectOption("portable");
+  await expect(page.locator("article")).toContainText("Guide (https://example.org/)");
+  await review.click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByText("Links with an address appended (1)", { exact: true }),
+  ).toBeVisible();
+  await expect(dialog.getByText("What may change when pasted")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await picker.selectOption("universal");
+  await expect(page.locator("article a")).toHaveCount(2);
+  await review.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(/Links with an address appended/)).toHaveCount(0);
+});

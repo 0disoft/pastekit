@@ -1,13 +1,13 @@
 import { policies, type DestinationPolicy } from "../converter/profiles";
 import type { ConversionResult } from "../converter/types";
 
-// Advice applies only to the rich clipboard representation. Never treat
-// renderer choices or potential receiver limitations as observed losses.
+// Older v1 reports and explicit policy simulations may have no matching renderer facts.
 export function outputQuality(
   output: ConversionResult,
   policy: DestinationPolicy = policies[output.profile],
 ) {
-  const { tables, code, links, headings } = policy.capabilities;
+  const { tables, code, links, headings, protectIndent, textContainers } = policy.capabilities;
+  const facts = policy.id === output.profile ? output.rendering : undefined;
   const risks: ("riskColor" | "riskBorder" | "riskAnchor")[] = [];
   const changes: {
     key:
@@ -21,39 +21,42 @@ export function outputQuality(
       | "asIndent";
     count: number;
   }[] = [];
-  if (output.stats.tables) {
-    if (tables === "html") risks.push("riskBorder");
-    else changes.push({ key: tables === "tsv" ? "asTsv" : "asPlain", count: output.stats.tables });
+  function add(key: (typeof changes)[number]["key"], count: number) {
+    if (count) changes.push({ key, count });
   }
-  if (output.stats.codeBlocks) {
-    if (code !== "highlighted")
-      changes.push({
-        key: code === "mono" ? "asMono" : "asCodeText",
-        count: output.stats.codeBlocks,
-      });
-    else if (
-      output.html.includes('<pre class="shiki ') &&
-      output.html.includes('<span style="color:')
-    )
-      risks.push("riskColor");
-  }
-  if (links === "inline-url") {
-    const count = output.blocks.reduce((sum, b) => sum + (b.links ?? 0), 0);
-    if (count) changes.push({ key: "asUrl", count });
-  } else if (output.blocks.some((b) => b.references?.length)) risks.push("riskAnchor");
-  if (headings === "bold") {
-    const count = output.blocks.filter((b) => b.headingLevel).length;
-    if (count) changes.push({ key: "asBold", count });
-  }
-  if (policy.capabilities.textContainers) {
-    const count = output.blocks.filter((b) =>
-      ["ordered_list", "bullet_list", "blockquote"].includes(b.kind),
-    ).length;
-    if (count) changes.push({ key: "asMarkers", count });
-  }
-  if (policy.capabilities.protectIndent) {
-    const count = output.blocks.filter((b) => b.codeText && /^[ \t]/m.test(b.codeText)).length;
-    if (count) changes.push({ key: "asIndent", count });
-  }
+  const plain = facts?.textTables ?? (tables === "plain" ? output.stats.tables : 0);
+  const tsv = facts?.tsvTables ?? (tables === "tsv" ? output.stats.tables : 0);
+  if (output.stats.tables > plain + tsv) risks.push("riskBorder");
+  add("asPlain", plain);
+  add("asTsv", tsv);
+  if (code === "mono") add("asMono", facts?.monoCode ?? output.stats.codeBlocks);
+  if (code === "plain") add("asCodeText", facts?.plainCode ?? output.stats.codeBlocks);
+  if (
+    facts
+      ? facts.coloredCode
+      : code === "highlighted" &&
+        output.stats.codeBlocks &&
+        output.html.includes('<pre class="shiki ') &&
+        output.html.includes('<span style="color:')
+  )
+    risks.push("riskColor");
+  if (links === "inline-url")
+    add("asUrl", facts?.expandedLinks ?? output.blocks.reduce((sum, b) => sum + (b.links ?? 0), 0));
+  else if (output.blocks.some((b) => b.references?.length)) risks.push("riskAnchor");
+  if (headings === "bold")
+    add("asBold", facts?.boldHeadings ?? output.blocks.filter((b) => b.headingLevel).length);
+  if (textContainers)
+    add(
+      "asMarkers",
+      facts?.markedContainers ??
+        output.blocks.filter((b) => ["ordered_list", "bullet_list", "blockquote"].includes(b.kind))
+          .length,
+    );
+  if (protectIndent)
+    add(
+      "asIndent",
+      facts?.protectedIndent ??
+        output.blocks.filter((b) => b.codeText && /^[ \t]/m.test(b.codeText)).length,
+    );
   return { risks, changes };
 }
