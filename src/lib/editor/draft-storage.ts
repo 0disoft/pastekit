@@ -55,6 +55,20 @@ export function isManualDraftSnapshot(snapshot: Pick<DraftHistorySnapshot, "kind
   return snapshot.kind !== "automatic" || Boolean(snapshot.name?.trim());
 }
 
+export function draftHistoryRetention(
+  snapshot: DraftHistorySnapshot,
+  recovery = !!snapshot.recovery,
+) {
+  if (recovery) return "recovery";
+  return isManualDraftSnapshot(snapshot) ? "manual" : "automatic";
+}
+
+export function draftHistoryCounts(history: readonly DraftHistorySnapshot[]) {
+  const counts = { manual: 0, automatic: 0, recovery: 0 };
+  for (const snapshot of history) counts[draftHistoryRetention(snapshot)]++;
+  return counts;
+}
+
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const maxDraftChars = 2_000_000;

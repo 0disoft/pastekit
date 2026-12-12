@@ -183,7 +183,7 @@ import {
   draftStorageKey,
   maxDraftHistoryCount,
   maxSavedDraftCount,
-  isManualDraftSnapshot,
+  draftHistoryCounts,
   parseDraftSnapshot,
   readDraftSnapshot,
   type DraftHistorySnapshot,
@@ -754,14 +754,15 @@ export function createWorkspaceState() {
           : `${presets.length}개`,
   );
 
+  const historyCounts = $derived(draftHistoryCounts(draftHistory));
   const draftHistoryStateLabel = $derived(
     draftHistoryState === "saved"
       ? "저장됨"
       : draftHistoryState === "error"
         ? "저장 실패"
         : draftHistoryState === "full"
-          ? "보관 초안은 30개까지 저장합니다. 기존 보관본을 삭제한 뒤 저장해 주세요."
-          : `보관 ${draftHistory.filter((item) => !item.recovery && isManualDraftSnapshot(item)).length}/${maxSavedDraftCount} · 자동 ${draftHistory.filter((item) => !item.recovery && !isManualDraftSnapshot(item)).length}/${maxDraftHistoryCount}`,
+          ? `보관 초안은 ${maxSavedDraftCount}개까지 저장합니다. 기존 보관본을 삭제한 뒤 저장해 주세요.`
+          : `보관 ${historyCounts.manual}/${maxSavedDraftCount} · 자동 ${historyCounts.automatic}/${maxDraftHistoryCount}`,
   );
 
   const lineRangeHelp = `1-${maxHighlightLineNumber.toLocaleString()} 사이 숫자와 쉼표, 범위만 입력`;

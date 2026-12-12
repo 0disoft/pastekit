@@ -7,7 +7,7 @@
     import Save from "@lucide/svelte/icons/save";
     import Trash2 from "@lucide/svelte/icons/trash";
     import X from "@lucide/svelte/icons/x";
-    import { isManualDraftSnapshot, type DraftHistorySnapshot } from "#lib/editor/draft-storage.ts";
+    import { draftHistoryRetention, isManualDraftSnapshot, type DraftHistorySnapshot } from "#lib/editor/draft-storage.ts";
     import type { PresetSnapshot } from "#lib/editor/preset-storage.ts";
     import { isComposingKeyEvent } from "#lib/editor/keyboard-shortcuts.ts";
 
@@ -243,7 +243,7 @@
                 <span class="draft-history-empty">초안 없음</span>
             {:else}
                 {#each draftHistory as snapshot (snapshot.id)}
-                    <div class="draft-history-item" data-retention={snapshot.recovery ? "recovery" : isManualDraftSnapshot(snapshot) ? "manual" : "automatic"}>
+                    <div class="draft-history-item" data-retention={draftHistoryRetention(snapshot)}>
                         {#if isRenaming("draft", snapshot.id)}
                             <input
                                 class="preset-rename-input"

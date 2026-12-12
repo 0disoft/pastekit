@@ -4,6 +4,7 @@ import {
   createSnapshotId,
   draftHistoryStorageKey,
   draftStorageKey,
+  draftHistoryRetention,
   isManualDraftSnapshot,
   maxDraftHistoryCount,
   maxSavedDraftCount,
@@ -90,6 +91,14 @@ function addDraft(tx: IDBTransaction, snapshot: DraftSnapshot, id = createSnapsh
 
 function historyRows(tx: IDBTransaction, id: string): Promise<HistoryRow[]> {
   return result(tx.objectStore("history").index("draftId").getAll(id));
+}
+
+function rowRetention(row: HistoryRow) {
+  return draftHistoryRetention(row.snapshot, !!row.recovery);
+}
+
+function manualHistoryFull(rows: HistoryRow[]) {
+  return rows.filter((row) => rowRetention(row) === "manual").length >= maxSavedDraftCount;
 }
 
 function sortedHistory(rows: HistoryRow[]) {
@@ -494,19 +503,16 @@ export function createDraftRepository(factory: IDBFactory, legacyStorage?: Stora
       return Promise.reject(new Error("Unsupported draft document."));
     return readwrite(["history"], async (tx) => {
       const rows = await historyRows(tx, id);
-      if (
-        isManualDraftSnapshot(snapshot) &&
-        rows.filter((row) => !row.recovery && isManualDraftSnapshot(row.snapshot)).length >=
-          maxSavedDraftCount
-      )
+      const manual = isManualDraftSnapshot(snapshot);
+      if (manual && manualHistoryFull(rows))
         return { status: "full", history: sortedHistory(rows) };
       const next: HistoryRow = { draftId: id, id: snapshot.id, snapshot };
       const all = [next, ...rows];
       const automatic = rows
-        .filter((row) => !row.recovery && !isManualDraftSnapshot(row.snapshot))
+        .filter((row) => rowRetention(row) === "automatic")
         .sort((a, b) => b.snapshot.updatedAt.localeCompare(a.snapshot.updatedAt));
       // Reserve the incoming checkpoint even if the system clock moved backwards.
-      const limit = maxDraftHistoryCount - (isManualDraftSnapshot(snapshot) ? 0 : 1);
+      const limit = maxDraftHistoryCount - (manual ? 0 : 1);
       const removed = new Set(automatic.slice(limit));
       const store = tx.objectStore("history");
       for (const row of removed) store.delete([id, row.id]);
@@ -526,12 +532,7 @@ export function createDraftRepository(factory: IDBFactory, legacyStorage?: Stora
         return { status: "saved", history: sortedHistory(rows.filter((item) => item !== row)) };
       }
       const title = name.trim().slice(0, 60);
-      if (
-        title &&
-        !isManualDraftSnapshot(row.snapshot) &&
-        rows.filter((item) => !item.recovery && isManualDraftSnapshot(item.snapshot)).length >=
-          maxSavedDraftCount
-      ) {
+      if (title && !isManualDraftSnapshot(row.snapshot) && manualHistoryFull(rows)) {
         return { status: "full", history: sortedHistory(rows) };
       }
       const { name: _previous, ...snapshot } = row.snapshot;

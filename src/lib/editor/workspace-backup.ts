@@ -2,7 +2,7 @@ import type { Schema } from "@tiptap/pm/model";
 import { maxDraftFileBytes } from "./draft-file.ts";
 import {
   createSnapshotId,
-  isManualDraftSnapshot,
+  draftHistoryCounts,
   maxDraftHistoryCount,
   maxSavedDraftCount,
   normalizeDraftHistorySnapshot,
@@ -70,9 +70,8 @@ function normalizeContents(value: unknown): BackupContents {
       if (!record || !validId(record.id)) throw invalid();
       return record;
     });
-    const ordinary = history.filter((record) => !record.recovery);
-    const manual = ordinary.filter(isManualDraftSnapshot).length;
-    if (manual > maxSavedDraftCount || ordinary.length - manual > maxDraftHistoryCount)
+    const { manual, automatic } = draftHistoryCounts(history);
+    if (manual > maxSavedDraftCount || automatic > maxDraftHistoryCount)
       throw new Error("한 초안에 복원할 보관·자동 기록 수가 저장 한도를 넘었습니다.");
     if (!uniqueIds(history)) throw new Error("한 초안에 같은 기록 ID가 여러 번 들어 있습니다.");
     return { id: entry.id, archived: entry.archived, snapshot, history };
