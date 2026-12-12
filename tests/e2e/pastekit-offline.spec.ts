@@ -285,3 +285,51 @@ test(
     expect(await check()).toBe(true);
   },
 );
+
+test(
+  "retries interrupted pack cleanup without deleting shared files",
+  { tag: "@pages-smoke" },
+  async ({ page }) => {
+    await page.goto("../");
+    await expect(page.getByText("Available offline", { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.getByRole("button", { name: "Offline languages" }).click();
+    const dialog = page.getByRole("dialog");
+    const language = dialog.getByRole("combobox", { name: "Code language" });
+    for (const id of ["python", "svelte"]) {
+      await language.selectOption(id);
+      await dialog.getByRole("button", { name: "Save for offline use" }).click();
+      await expect(dialog.locator(".row")).toHaveCount(id === "python" ? 1 : 2);
+    }
+    // Simulate termination just after the selection was committed.
+    const paths = await page.evaluate(async () => {
+      const store = await caches.open(
+        (await caches.keys()).find((k) => k.startsWith("pastekit-code:"))!,
+      );
+      const selection = new URL("offline-pins.json", location.href);
+      const pins: Record<string, string[]> = await (await store.match(selection))!.json();
+      const keep = pins["python/github-light"];
+      const remove = pins["svelte/github-light"].filter((file) => !keep.includes(file));
+      delete pins["svelte/github-light"];
+      await store.put(selection, Response.json(pins));
+      return { keep, remove };
+    });
+    const files = () =>
+      page.evaluate(async () => {
+        const store = await caches.open(
+          (await caches.keys()).find((k) => k.startsWith("pastekit-code:"))!,
+        );
+        return (await store.keys()).map((r) => r.url.slice(location.href.length));
+      });
+    expect(paths.remove.length).toBeGreaterThan(0);
+    expect(await files()).toEqual(expect.arrayContaining(paths.remove));
+    await dialog.getByRole("button", { name: "Check again" }).click();
+    await expect(dialog.locator(".row")).toHaveCount(1);
+    await expect(dialog.locator(".row")).toContainText("Python");
+    const after = await files();
+    expect(after).toEqual(expect.arrayContaining(paths.keep));
+    for (const file of paths.remove) expect(after).not.toContain(file);
+  },
+);

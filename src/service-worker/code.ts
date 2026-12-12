@@ -71,19 +71,30 @@ export function codePacks(scope: URL, immutable: Set<string>) {
         } else delete next[key];
         await store.put(selection, Response.json(next));
       } catch (error) {
-        await Promise.all(added.map((file) => store.delete(url(file))));
+        await Promise.allSettled(
+          added.map((file) => store.delete(url(file), { ignoreVary: true })),
+        );
         throw error;
       }
-      await Promise.all(
-        unusedFiles(pins, next).map((file) => store.delete(url(file), { ignoreVary: true })),
-      );
       pins = next;
     }
-    async function paths(cache: Cache) {
-      const cached = new Set((await cache.keys()).map((request) => request.url));
+
+    // The worker can stop after committing the pins but before removing the
+    // old files. Reconcile the dedicated pack cache even on a list request.
+    const directory = url("_app/immutable/");
+    const managed = new Set((await store.keys()).map((request) => request.url));
+    const cached = [...managed]
+      .filter((href) => href.startsWith(directory) && href.endsWith(".js"))
+      .map((href) => href.slice(scope.href.length));
+    for (const file of unusedFiles({ cached }, pins)) {
+      await store.delete(url(file), { ignoreVary: true });
+      managed.delete(url(file));
+    }
+    function paths(cached: Set<string>) {
       return new Set(Object.keys(manifest.sizes).filter((file) => cached.has(url(file))));
     }
-    return codeStatus(manifest, pins, await paths(store), await paths(shell));
+    const automatic = new Set((await shell.keys()).map((request) => request.url));
+    return codeStatus(manifest, pins, paths(managed), paths(automatic));
   }
   let queue = Promise.resolve();
   return {
