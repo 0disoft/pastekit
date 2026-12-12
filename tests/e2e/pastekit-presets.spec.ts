@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { presetFor } from "../../src/lib/converter/preset";
 
 test(
   "compares, applies and restores a local preset without saving source",
@@ -179,4 +180,68 @@ test("copies and downloads the applied preset while keeping plain text and TSV i
   expect(rich[1].html).toContain('<a href="https://example.org/">Guide</a>');
   expect(rich[1].html).toContain("<table");
   expect(rich[1].text).toBe(text);
+});
+
+test("keeps all 20 saved presets intact on a failed overwrite and retries without duplication", async ({
+  page,
+}) => {
+  await page.goto("../");
+  const key = "pastekit.presets.v1";
+  const initial = Array.from({ length: 19 }, (_, i) => presetFor("email", {}, `Work ${i + 1}`));
+  await page.evaluate(({ key, initial }) => localStorage.setItem(key, JSON.stringify(initial)), {
+    key,
+    initial,
+  });
+  const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), key);
+  const open = page.getByRole("button", { name: "Output presets" });
+  await open.click();
+  const modal = page.getByRole("dialog");
+  const button = (name: string) => modal.getByRole("button", { name, exact: true });
+  const name = modal.getByLabel("Preset name");
+  const heading = modal.getByRole("combobox", { name: "Headings" });
+  await name.fill("Last");
+  await button("Save locally").click();
+  await expect(modal.getByText("Saved presets updated.")).toBeVisible();
+  const full = [presetFor("universal", {}, "Last"), ...initial];
+  expect(await read()).toEqual(full);
+  await name.fill("Extra");
+  await expect(button("Save locally")).toBeDisabled();
+  await expect(modal.getByText("Remove a preset to save another.")).toBeVisible();
+  await button("Work 9").click();
+  await heading.selectOption("bold");
+  const replace = button("Replace saved preset");
+  await expect(replace).toBeEnabled();
+  // Fail just this write. Reads and the retry use the browser's storage.
+  await page.evaluate((key) => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (this === localStorage && k === key) {
+        Storage.prototype.setItem = set;
+        throw new DOMException("full", "QuotaExceededError");
+      }
+      set.call(this, k, v);
+    };
+  }, key);
+  await replace.click();
+  await expect(
+    modal.getByText("Cannot access saved presets. Check browser storage."),
+  ).toBeVisible();
+  await expect(modal.getByText("Saved presets updated.")).toHaveCount(0);
+  expect(await read()).toEqual(full);
+  await expect(heading).toHaveValue("bold");
+  await replace.click();
+  await expect(modal.getByText("Saved presets updated.")).toBeVisible();
+  const updated = [{ ...initial[8], headings: "bold" }, ...full.filter((p) => p.name !== "Work 9")];
+  expect(await read()).toEqual(updated);
+  await page.reload();
+  await open.click();
+  await button("Work 9").click();
+  await expect(heading).toHaveValue("bold");
+  await button("Remove Last").click();
+  await name.fill("Extra");
+  await button("Save locally").click();
+  expect(await read()).toEqual([
+    { ...updated[0], name: "Extra" },
+    ...updated.filter((p) => p.name !== "Last"),
+  ]);
 });
