@@ -1,3 +1,4 @@
+import type { RenderCache } from "../reuse";
 import type { Env, Token } from "markdown-it";
 import { parser as md, type parseMarkdown } from "../markdown";
 import { createCodeRenderer, fenceOptions } from "./code";
@@ -138,6 +139,7 @@ export async function renderHtml(
   policy: DestinationPolicy,
   options: ConversionOptions,
   facts = renderFacts(),
+  cache?: RenderCache,
 ) {
   const { body } = policy.presentation;
   const renderer = rendererFor(policy);
@@ -147,34 +149,51 @@ export async function renderHtml(
   // into the parsed document shared by successive or overlapping requests.
   const rendered = codeBlocks ? tokens.slice() : tokens;
   if (codeBlocks) {
+    const saved = cache?.code;
+    const snippets: string[] = [];
+    const initial = diagnostics.length;
+    let ordinal = 0;
+    if (saved) Object.assign(facts, saved.facts);
     for (const [index, original] of tokens.entries()) {
       if (original.type !== "fence" && original.type !== "code_block") continue;
       const token: Token = Object.assign(Object.create(Object.getPrototypeOf(original)), original);
       rendered[index] = token;
+      if (saved) {
+        token.meta = { ...token.meta, html: saved.snippets[ordinal++] };
+        continue;
+      }
       const { hint, filename, highlights } = fenceOptions(token.info);
       const issueStart = diagnostics.length;
       const html = await renderCode(token.content, hint, filename, highlights);
       for (let i = issueStart; i < diagnostics.length; i++)
         if (typeof token.meta?.blockId === "string") diagnostics[i].blockId = token.meta.blockId;
       token.meta = { ...token.meta, html };
+      if (cache) snippets.push(html);
       if (options.signal && performance.now() - start > 12) {
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
         options.signal.throwIfAborted();
         start = performance.now();
       }
     }
+    if (cache && !saved && diagnostics.length === initial)
+      cache.code = { snippets, facts: { ...facts } };
   }
   let html = '<div style="' + body + '">';
   const fragments = roots.map((i, n) => {
     const start = html.length;
-    const part = rendered.slice(i, roots[n + 1]);
-    html +=
-      policy.capabilities.textContainers &&
-      ["table_open", "blockquote_open", "ordered_list_open", "bullet_list_open"].includes(
-        tokens[i].type,
-      )
-        ? portableHtml(part, undefined, policy, facts)
-        : renderPart(renderer, part, policy.capabilities.tables, facts);
+    let piece = cache?.pieces[n];
+    if (piece === undefined) {
+      const part = rendered.slice(i, roots[n + 1]);
+      piece =
+        policy.capabilities.textContainers &&
+        ["table_open", "blockquote_open", "ordered_list_open", "bullet_list_open"].includes(
+          tokens[i].type,
+        )
+          ? portableHtml(part, undefined, policy, facts)
+          : renderPart(renderer, part, policy.capabilities.tables, facts);
+      if (cache && tokens[i].type === "paragraph_open") cache.pieces[n] = piece;
+    }
+    html += piece;
     return { blockId: String(tokens[i].meta!.blockId), start, end: html.length, text: parts[n] };
   });
   return { html: html + "</div>", fragments, rendering: facts };

@@ -1,3 +1,4 @@
+import { unpack } from "./worker-report";
 import type { ConversionReport, Mode } from "../converter/types";
 import type { Job, Reply } from "./conversion-worker";
 import { SnippetCache } from "../highlighter/cache";
@@ -19,19 +20,71 @@ export function useWorker(source: string, mode: Mode) {
 export class Executor {
   private worker?: Worker;
   private disabled = false;
+  private warm = false;
+  get readyWorker() {
+    return this.warm && !this.draining;
+  }
+  private draining?: Promise<void>;
+  private stopDrain?: () => void;
   private cache = new SnippetCache();
   private convert?: ReturnType<typeof import("../converter").createConverter>;
   dispose() {
+    this.stopDrain?.();
+    this.warm = false;
     this.worker?.terminate();
     this.worker = undefined;
     this.cache.clear();
     this.convert = undefined;
   }
 
+  // Only a worker which has already returned a report is known to support
+  // cancellation. Wait for the outstanding job before sending the latest edit.
+  private cancel(worker: Worker, id: number) {
+    const terminate = () => {
+      worker.terminate();
+      this.worker = undefined;
+      this.warm = false;
+    };
+    if (!this.warm) {
+      terminate();
+      return;
+    }
+    let finish!: () => void;
+    this.draining = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const done = () => {
+      clearTimeout(timer);
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      this.draining = this.stopDrain = undefined;
+      finish();
+    };
+    const force = () => {
+      done();
+      terminate();
+    };
+    const timer = setTimeout(force, 120);
+    this.stopDrain = done;
+    worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+      if (data.id === id) done();
+    };
+    worker.onerror = worker.onmessageerror = force;
+    try {
+      worker.postMessage({ cancel: id });
+    } catch {
+      force();
+    }
+  }
+
   private async remote(job: Job, signal: AbortSignal) {
-    const { workerUrl } = await import("./conversion-worker");
+    if (this.draining) await this.draining;
     signal.throwIfAborted();
-    const worker = (this.worker ??= new Worker(workerUrl, { type: "module", name: "PasteKit" }));
+    if (!this.worker) {
+      const { workerUrl } = await import("./conversion-worker");
+      signal.throwIfAborted();
+      this.worker = new Worker(workerUrl, { type: "module", name: "PasteKit" });
+    }
+    const worker = this.worker;
     return new Promise<ConversionReport>((resolve, reject) => {
       const fail = () => {
         cleanup();
@@ -39,8 +92,7 @@ export class Executor {
       };
       const cancel = () => {
         cleanup();
-        worker.terminate();
-        this.worker = undefined;
+        this.cancel(worker, job.id);
         reject(signal.reason);
       };
       const timer = setTimeout(fail, 30000);
@@ -50,7 +102,8 @@ export class Executor {
         if (data.id !== job.id) return;
         if (data.report) {
           cleanup();
-          resolve(data.report);
+          this.warm = true;
+          resolve(unpack(data.report));
         } else fail();
       };
       const cleanup = () => {

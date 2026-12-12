@@ -1,7 +1,7 @@
 import type { ConversionResult, SourceBlock } from "../converter/types";
 import { matchBlocks } from "./comparison/align";
 
-type DocumentView = Pick<ConversionResult, "blocks" | "sourceRevision"> & { source: string };
+type DocumentView = Pick<ConversionResult, "blocks"> & { source: string };
 
 function describe(view: DocumentView, intern: (key: string) => number) {
   const lines = view.source.split(/\r\n?|\n/);
@@ -47,7 +47,7 @@ function zones(
   });
 }
 
-// Correspondence is for navigation only. Never use a paste substitution or
+// Never use a paste substitution or
 // a positional fallback to carry a selection across edits.
 export function correspond(before: DocumentView, after: DocumentView) {
   const result = new Map<string, SourceBlock>();
@@ -90,7 +90,7 @@ export class BlockSelection {
 
   update(output: ConversionResult, source: string, selected?: Set<string>) {
     if (!selected && !this.previous) return;
-    const next = { source, sourceRevision: output.sourceRevision, blocks: output.blocks };
+    const next = { source, blocks: output.blocks };
     if (selected) {
       this.ids = selected;
       this.dropped = false;

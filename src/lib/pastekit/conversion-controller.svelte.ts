@@ -43,11 +43,14 @@ export class ConversionController {
     const { signal } = controller;
     const options = { ...settings, baseUrl };
     const id = ++this.revision;
-    const task = setTimeout(async () => {
+    const run = async () => {
       try {
-        const { Executor } = await import("./executor");
         if (signal.aborted) return;
-        this.executor ??= new Executor();
+        if (!this.executor) {
+          const { Executor } = await import("./executor");
+          if (signal.aborted) return;
+          this.executor = new Executor();
+        }
         const report = await this.executor.run(
           { id, source, mode, language, profile, options },
           signal,
@@ -68,10 +71,13 @@ export class ConversionController {
       } finally {
         if (!signal.aborted) this.pending = false;
       }
-    }, 16);
+    };
+    // Dispatch to an idle worker before the browser lays out a large textarea.
+    // Cold starts, local work and edits during cancellation remain debounced.
+    const task = this.executor?.readyWorker ? queueMicrotask(run) : setTimeout(run, 16);
     return () => {
       controller.abort();
-      clearTimeout(task);
+      if (task !== undefined) clearTimeout(task);
     };
   }
 }

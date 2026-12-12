@@ -1,3 +1,4 @@
+import { renderKey, reusableParagraphs, sameCode, type RenderCache } from "./reuse";
 import { policies, type OutputProfile } from "./profiles";
 export { profiles, type OutputProfile } from "./profiles";
 import { parseMarkdown } from "./markdown";
@@ -33,17 +34,35 @@ function artifact(value: string, issues: ConversionDiagnostic[]): Artifact {
   };
 }
 
-function prepare(source: string, baseUrl?: string) {
+interface Prepared {
+  source: string;
+  baseUrl?: string;
+  document: ReturnType<typeof parseMarkdown>;
+  diagnostics: ConversionDiagnostic[];
+  tables: string[];
+  text: string;
+  parts: string[];
+  cache?: RenderCache;
+  matches?: Map<number, number>;
+}
+function prepare(source: string, baseUrl?: string, previous?: Prepared): Prepared {
   const diagnostics: ConversionDiagnostic[] = [];
   const document = parseMarkdown(source, diagnostics, baseUrl);
   const tables: string[] = [];
   // Split only after parsing the entire document so references and heading
   // anchors defined in other sections are already resolved.
-  const parts = document.roots.map((i, n) =>
-    renderPlainText(document.tokens.slice(i, document.roots[n + 1]), tables),
-  );
+  const matches =
+    previous && document.tokens.length <= 20000
+      ? reusableParagraphs(previous.document, document, previous.source, source)
+      : undefined;
+  const parts = document.roots.map((i, n) => {
+    const m = matches?.get(n);
+    return m !== undefined && previous
+      ? previous.parts[m]
+      : renderPlainText(document.tokens.slice(i, document.roots[n + 1]), tables);
+  });
   const text = parts.join("\n\n");
-  return { source, baseUrl, document, diagnostics, tables, text, parts };
+  return { source, baseUrl, document, diagnostics, tables, text, parts, matches };
 }
 
 // One editor owns one prepared document. Never share source between editors.
@@ -57,8 +76,8 @@ export function createConverter() {
     options: ConversionOptions = {},
   ): Promise<ConversionReport> {
     options.signal?.throwIfAborted();
-    if (mode !== "markdown" || last?.source !== source || last.baseUrl !== options.baseUrl)
-      last = undefined;
+    const previous = mode === "markdown" && last?.baseUrl === options.baseUrl ? last : undefined;
+    last = undefined;
     const sourceBytes = encoder.encode(source).byteLength;
     const identity = { contractVersion: 1 as const, sourceRevision: ++revision, profile };
     function blocked(code: "large-document" | "conversion-failed"): ConversionReport {
@@ -77,7 +96,12 @@ export function createConverter() {
     }
     if (mode === "markdown" && sourceBytes > 1024 * 1024) return blocked("large-document");
     try {
-      const prepared = mode === "markdown" ? (last ?? prepare(source, options.baseUrl)) : undefined;
+      const prepared =
+        mode === "markdown"
+          ? previous?.source === source
+            ? previous
+            : prepare(source, options.baseUrl, sourceBytes <= 512 * 1024 ? previous : undefined)
+          : undefined;
       // Avoid retaining huge token trees after rendering.
       if (prepared && prepared.document.tokens.length <= 20000 && sourceBytes <= 512 * 1024)
         last = prepared;
@@ -92,6 +116,16 @@ export function createConverter() {
       let html: string;
       let fragments: ConversionReport["fragments"];
       if (prepared) {
+        const key = renderKey(profile, options);
+        const prior = previous?.cache?.key === key ? previous.cache : undefined;
+        const cache: RenderCache = { key, pieces: [] };
+        const matches = prepared.matches;
+        prepared.matches = undefined;
+        if (prior && previous && last === prepared) {
+          if (matches && policies[profile].capabilities.links !== "inline-url")
+            for (const [n, m] of matches) cache.pieces[n] = prior.pieces[m];
+          if (prior.code && sameCode(previous.document, prepared.document)) cache.code = prior.code;
+        }
         ({ html, fragments } = await renderHtml(
           prepared.document,
           prepared.parts,
@@ -99,7 +133,10 @@ export function createConverter() {
           policies[profile],
           options,
           rendering,
+          last === prepared ? cache : undefined,
         ));
+        options.signal?.throwIfAborted();
+        if (last === prepared) prepared.cache = html.length <= 2_000_000 ? cache : undefined;
       } else {
         const hint =
           language === "auto" ? (languageFromFilename(options.filename ?? "") ?? "") : language;
