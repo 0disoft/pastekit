@@ -61,3 +61,21 @@ it("changes only link tokens and reapplies TSV escaping after label-only convers
   expect(tables).toEqual(["A\tB\n'=SUM\tliteral (#top)"]);
   expect(renderPlainText(input)).toContain("=SUM (#top)");
 });
+
+it.each([true, false])(
+  "resolves heading links independently of fallback URL insertion (forward: %s)",
+  async (forward) => {
+    const heading = "# [Title](missing)";
+    const jump = "[jump](#title)";
+    const source = (forward ? [jump, heading] : [heading, jump]).join("\n\n");
+    const out = await convert(source, "markdown", "");
+    expect(out.html).toContain('<a href="#title">jump</a>');
+    expect(out.html).toContain('<h1 id="title">Title (missing)</h1>');
+    const rows = selectionRows(out);
+    const target = rows[forward ? 1 : 0];
+    expect(out.diagnostics).toEqual([{ code: "unresolved-link", blockId: target.block.id }]);
+    expect(missingLinks(rows, new Set([rows[forward ? 0 : 1].block.id])).get("#title")).toBe(
+      target,
+    );
+  },
+);

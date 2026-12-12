@@ -45,13 +45,13 @@ function headingTargets(tokens: Token[]) {
 
 export function createLinkPolicy(tokens: Token[], baseUrl?: string) {
   const base = documentBase(baseUrl);
-  let headings: Map<string, Token> | undefined;
+  // Capture titles before unresolved links append fallback URLs to inline tokens.
+  const headings = headingTargets(tokens);
   let relative = false;
   function resolve(href: string) {
     if (/^(?:https?|ftp):\/\//i.test(href)) return new URL(href).hostname ? href : undefined;
     if (/^(?:mailto|tel):./i.test(href)) return href;
     if (href.startsWith("#")) {
-      headings ??= headingTargets(tokens);
       const id = decodeURIComponent(href.slice(1));
       const target = headings.get(id);
       if (!target) return;
