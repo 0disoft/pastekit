@@ -449,7 +449,11 @@
             const top = position !== undefined && current && !current.isDestroyed && unchanged
                 ? current.view.coordsAtPos(position).top
                 : anchor?.isConnected ? anchor.getBoundingClientRect().top : undefined;
-            if (top !== undefined && offset !== undefined) scroller.scrollTop += top - scroller.getBoundingClientRect().top - offset;
+            if (top !== undefined && offset !== undefined) {
+                const target = scroller.scrollTop + top - scroller.getBoundingClientRect().top - offset;
+                // WebKit truncates fractional scroll offsets when preview text reflows.
+                scroller.scrollTop = anchor ? Math.round(target) : target;
+            }
         };
     }
 
