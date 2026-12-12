@@ -118,5 +118,21 @@
   "priority_appearance": "Appearance",
   "priority_uncertain": "Unable to confirm",
   "otherRepairs": "Other repair options",
-  "checkSummary": "{count} of {total} checks differ"
+  "checkSummary": "{count} of {total} checks differ",
+  "batch": "Batch repair",
+  "batchManual": "Batch repair · manual copy unverified",
+  "batchHint": "Choose one method per block. The preview includes the entire original document with only the selected replacements.",
+  "batchConflict": "Choose just one repair for each block.",
+  "batchPreview": "Preview repairs ({count})",
+  "batchCopy": "Copy repaired document",
+  "batchHelp": "Paste the entire repaired document back to check each replacement.",
+  "batchUnknown": "Unverified {count}",
+  "batch_linkText": "Label and URL",
+  "batch_tsv": "Tab-separated text",
+  "batch_emailTable": "Email borders",
+  "batch_monoCode": "Monochrome code",
+  "batch_indentCode": "Protected indentation",
+  "state_resolved": "Resolved",
+  "state_remaining": "Remaining",
+  "state_unknown": "Unverified"
 }

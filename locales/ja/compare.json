@@ -118,5 +118,21 @@
   "priority_appearance": "見た目の違い",
   "priority_uncertain": "判定できない項目",
   "otherRepairs": "その他の修復方法",
-  "checkSummary": "{total} 項目中 {count} 項目に違いがあります"
+  "checkSummary": "{total} 項目中 {count} 項目に違いがあります",
+  "batch": "一括修復",
+  "batchManual": "一括修復 · 手動コピー未確認",
+  "batchHint": "ブロックごとに方法を一つ選んでください。元の文書全体に選択した変更だけを反映します。",
+  "batchConflict": "同じブロックには修復方法を一つだけ選んでください。",
+  "batchPreview": "修復結果をプレビュー（{count}）",
+  "batchCopy": "修復した文書全体をコピー",
+  "batchHelp": "修復した文書全体を貼り付けて各項目の結果を確認してください。",
+  "batchUnknown": "判定不能 {count} 件",
+  "batch_linkText": "ラベルと URL",
+  "batch_tsv": "タブ区切りテキスト",
+  "batch_emailTable": "メール用の罫線",
+  "batch_monoCode": "単色コード",
+  "batch_indentCode": "インデントの保護",
+  "state_resolved": "解決",
+  "state_remaining": "未解決",
+  "state_unknown": "判定不能"
 }

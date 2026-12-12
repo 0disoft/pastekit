@@ -1,10 +1,13 @@
+import { methods } from "./repairs";
+import type { Target } from "./batch";
 import type { comparePaste, Repair } from "../compare";
 import type { Transfer } from "../transfer";
 import type { Difference } from "./diagnose";
 type Result = ReturnType<typeof comparePaste>;
 type Key = Difference["key"];
 export interface Trial {
-  method: Repair["kind"];
+  method: Repair["kind"] | "batch";
+  targets?: Target[];
   target: string;
   initial?: string[];
   failures: number;
@@ -43,18 +46,52 @@ export function trialFor(method: Repair["kind"], result?: Result, location?: Dif
   };
 }
 export { carryFailures } from "./carry-failures";
-const expected: Record<Repair["kind"], Key> = {
-  emailTable: "borders",
-  indentCode: "code",
-  monoCode: "code",
-  resolved: "links",
-  linkText: "body",
-  tsv: "body",
-};
+function evaluateBatch(targets: Target[], result: Result) {
+  const checks = new Map(result.checks.map((c) => [c.key, c]));
+  const byKey = new Map<string, number>();
+  const counts = { resolved: 0, remaining: 0, added: 0, unknown: 0 };
+  targets.forEach(({ method, index }, i) => {
+    const key = methods[method].batch;
+    byKey.set(key + "/" + index, i);
+    if (key === "borders") byKey.set("tables/" + index, i);
+  });
+  const losses = new Set<number>();
+  let bodyUnknown = false;
+  for (const f of result.findings) {
+    if (result.plain) break;
+    if (f.key === "body" && f.index === undefined && f.state !== "added") {
+      bodyUnknown = true;
+      continue;
+    }
+    const i = byKey.get(f.key + "/" + f.index);
+    if (i !== undefined) losses.add(i);
+    else if (!checks.get(f.key)?.unknown && f.state !== "unknown") counts.added++;
+  }
+  const items = targets.map((target, i) => {
+    const key = methods[target.method].batch;
+    const check = checks.get(key);
+    const uncertain =
+      result.plain ||
+      !check ||
+      check.unknown ||
+      (key === "borders" && checks.get("tables")?.unknown) ||
+      (key === "body" && bodyUnknown);
+    const state = uncertain
+      ? ("unknown" as const)
+      : losses.has(i)
+        ? ("remaining" as const)
+        : ("resolved" as const);
+    counts[state]++;
+    return { ...target, state };
+  });
+  return { batch: true, items, counts } as const;
+}
 export function evaluateTrial(part: PartialCopy, basis: Transfer, result: Result) {
   const trial = part.trial;
   if (!trial || part.output.sourceRevision !== basis.output.sourceRevision) return;
   if (trial.revision !== undefined && trial.revision !== basis.output.sourceRevision) return;
+  if (trial.method === "batch")
+    return part === basis && trial.targets ? evaluateBatch(trial.targets, result) : undefined;
   if (part !== basis) {
     if (basis.kind !== "rich" || trial.method === "resolved") return;
     if (!trial.initial) return { unknown: true } as const;
@@ -63,7 +100,7 @@ export function evaluateTrial(part: PartialCopy, basis: Transfer, result: Result
   const current = issues(result);
   if (!current) return { unknown: true } as const;
   const partial = part === basis;
-  const key = expected[trial.method];
+  const key = trial.method === "resolved" ? "links" : methods[trial.method].check;
   const before = partial ? [key + "/0"] : trial.initial!;
   const prior = new Set(before);
   const after = new Set(current);

@@ -115,6 +115,11 @@
     if (status === "denied" && !container) manual = { payload, whole, trial };
     if (status === "copied") {
       if (!whole) outcome = undefined;
+      if (trial?.method === "batch" && history.partial) {
+        selection = "partial";
+        result = undefined;
+        field?.focus();
+      }
       if (whole) onrecopy();
     }
     return status === "copied";
@@ -181,7 +186,7 @@
             </option>{/if}
           <option value="preview">{t("app:preview")}</option>
           {#if partial}<option value="partial">
-              {t(partial.manual ? "compare:partialManual" : "compare:partial")}
+              {t(partial.trial?.method === "batch" ? (partial.manual ? "compare:batchManual" : "compare:batch") : partial.manual ? "compare:partialManual" : "compare:partial")}
             </option>{/if}
         </select>
       {:else}<strong>{t("app:preview")}</strong>{/if}
@@ -196,10 +201,10 @@
   {#if !review && partial}
     {#if basis !== partial}
       <button class="fix" disabled={busy} onclick={() => switchTo("partial")}>
-        {t("compare:verifyPart")}
+        {t(partial.trial?.method === "batch" ? "compare:batchHelp" : "compare:verifyPart")}
       </button>
     {:else if partial.trial}
-      <p>{t(`compare:${partial.trial.method}` as const)} · {t("compare:trialHelp")}</p>
+      <p>{partial.trial.method === "batch" ? t("compare:batchHelp") : t(`compare:${partial.trial.method}` as const) + " · " + t("compare:trialHelp")}</p>
     {/if}
   {/if}
   {#if basis.output.sourceRevision !== preview.output.sourceRevision}<p class="changed">
@@ -220,7 +225,13 @@
   {/if}
   {#if outcome}
     <div class="recheck" aria-live="polite">
-      {#if outcome.unknown}{t("compare:unchecked")}
+      {#if "batch" in outcome}
+        <strong>{t("compare:fullResult")}</strong>
+        <div>{t("compare:counts", {resolved: outcome.counts.resolved, remaining: outcome.counts.remaining, added: outcome.counts.added})} · {t("compare:batchUnknown", {count: outcome.counts.unknown})}</div>
+        {#each outcome.items as item}
+          <div>{t("compare:lineRef",{count:item.line})} · {t(`compare:batch_${item.method}` as const)} · {t(`compare:state_${item.state}` as const)}</div>
+        {/each}
+      {:else if outcome.unknown}{t("compare:unchecked")}
       {:else}
         <strong>{t(outcome.partial ? "compare:partResult" : "compare:fullResult")}</strong>
         <div>
@@ -243,6 +254,7 @@
           {repair}
           {result}
           {failed}
+          onbatch={(payload,trial) => write(payload,false,undefined,trial)}
           {write}
         />
       {/key}{/if}

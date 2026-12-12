@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Batch from "./Batch.svelte";
+  import type { Trial } from "./comparison/recheck";
   import { groupFindings } from "./comparison/groups";
   import type { Snippet } from "svelte";
   import type { Translate } from "@0disoft/saylo-core";
@@ -18,6 +20,7 @@
     write,
     result,
     failed,
+    onbatch,
   }: {
     t: Translate<AppSchema>;
     basis: Transfer;
@@ -27,6 +30,7 @@
     write: (payload: Payload, whole?: boolean) => Promise<boolean>;
     result?: ReturnType<typeof comparePaste>;
     failed: boolean;
+    onbatch: (payload: Payload, trial:Trial) => Promise<boolean>;
   } = $props();
   const sections = $derived(groupFindings(result?.findings ?? []));
   const uncertain = $derived(result?.checks.filter(check => check.unknown) ?? []);
@@ -90,6 +94,7 @@
       {/if}
     {/if}
     {#if result.findings.some((item) => item.repairs.length)}<p>{t("compare:repairHint")}</p>{/if}
+    <Batch {t} output={basis.output} {result} {busy} {onbatch} />
     {#each sections as section}
       {#if section.groups[0].offset < findingLimit}
         <section data-priority={section.level}>

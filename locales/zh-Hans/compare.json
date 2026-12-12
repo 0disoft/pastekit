@@ -118,5 +118,21 @@
   "priority_appearance": "外观差异",
   "priority_uncertain": "无法判断",
   "otherRepairs": "其他修复方式",
-  "checkSummary": "{total} 项检查中有 {count} 项不同"
+  "checkSummary": "{total} 项检查中有 {count} 项不同",
+  "batch": "批量修复",
+  "batchManual": "批量修复 · 手动复制未验证",
+  "batchHint": "每个内容块选择一种方式。预览将在原文档中仅应用所选更改。",
+  "batchConflict": "同一内容块只能选择一种修复方式。",
+  "batchPreview": "预览修复结果（{count}）",
+  "batchCopy": "复制修复后的完整文档",
+  "batchHelp": "请粘贴修复后的完整文档，逐项检查结果。",
+  "batchUnknown": "无法判断 {count} 项",
+  "batch_linkText": "标签和网址",
+  "batch_tsv": "制表符分隔文本",
+  "batch_emailTable": "邮件表格边框",
+  "batch_monoCode": "单色代码",
+  "batch_indentCode": "保护缩进",
+  "state_resolved": "已解决",
+  "state_remaining": "仍存在",
+  "state_unknown": "无法判断"
 }

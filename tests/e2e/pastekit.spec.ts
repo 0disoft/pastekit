@@ -1334,3 +1334,87 @@ test("jumps from a historical finding to the corresponding current lines", async
     ),
   ).toBe(link);
 });
+
+const batchSource =
+  "# Keep\n\nBefore [Docs](https://example.org/) after\n\nA|B\n---|---\nx|y\n\n~~~text filename=sample.txt\n  keep <b>\n~~~\n\n**Tail**";
+async function startBatch(page: import("@playwright/test").Page) {
+  await page.goto("../");
+  await page.locator("html[lang=en] main.ready textarea").first().fill(batchSource);
+  await expect(page.locator("article pre")).toHaveCount(1);
+  const html = await page.locator("article").evaluate((el) => {
+    const clone = el.cloneNode(true) as HTMLElement;
+    clone.querySelector("a")!.replaceWith("Docs");
+    clone.querySelector("table")!.outerHTML =
+      "<table><tr><th>A</th><th>B</th></tr><tr><td>x</td><td>y</td></tr></table>";
+    clone.querySelector("pre")!.textContent = "keep <b>";
+    return clone.innerHTML;
+  });
+  await page.getByText("Check pasted result", { exact: true }).click();
+  await pasteResult(page, html);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Batch repair", { exact: true }).click();
+  for (const name of [/Label and URL/, /Protected indentation/, /Tab-separated text/])
+    await dialog.getByRole("checkbox", { name }).check();
+  return dialog;
+}
+
+test("previews multiple repairs in order and blocks conflicting table choices @pages-smoke", async ({
+  page,
+}) => {
+  const dialog = await startBatch(page);
+  const email = dialog.getByRole("checkbox", { name: /Email borders/ });
+  await email.check();
+  await expect(dialog.getByRole("alert")).toContainText("just one repair");
+  await expect(dialog.getByRole("button", { name: /Preview repairs/ })).toBeDisabled();
+  await email.uncheck();
+  await dialog.getByRole("button", { name: "Preview repairs (3)" }).click();
+  const preview = dialog.locator(".preview");
+  await expect(preview.locator("h1")).toHaveText("Keep");
+  await expect(preview.locator("p").first()).toHaveText("Before Docs (https://example.org/) after");
+  await expect(preview.locator("pre")).toHaveText(["A B x y", "keep <b>"]);
+  await expect(preview.locator("strong")).toHaveText("Tail");
+  await expect(preview).toContainText("sample.txt");
+  await expect(preview.locator("a,table,b")).toHaveCount(0);
+  await dialog.getByRole("checkbox", { name: /Tab-separated text/ }).uncheck();
+  await expect(preview).toHaveCount(0);
+  await email.check();
+  await dialog.getByRole("button", { name: "Preview repairs (3)" }).click();
+  await expect(preview.locator("table")).toHaveAttribute("border", "1");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("main textarea").first()).toHaveValue(batchSource);
+  await expect(page.locator("article a")).toHaveText("Docs");
+});
+
+test("copies the entire batch and verifies shifted targets against the exact replacement", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Native clipboard permissions");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const dialog = await startBatch(page);
+  await dialog.getByRole("button", { name: "Preview repairs (3)" }).click();
+  await dialog.getByText("Copy repaired document").click();
+  await expect(dialog.getByText(/Paste the entire repaired/)).toBeVisible();
+  const { html, text, changed } = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    const html = await (await item.getType("text/html")).text();
+    const text = await (await item.getType("text/plain")).text();
+    const copy = document.createElement("template");
+    copy.innerHTML = html;
+    copy.content.querySelectorAll("pre")[1].textContent = "keep <b>";
+    copy.content.querySelector("strong")!.replaceWith("Tail");
+    return { html, text, changed: copy.innerHTML };
+  });
+  expect(text).toContain("A\tB\nx\ty");
+  expect(text).toContain("Tail");
+  const check = dialog.locator(".recheck");
+  await pasteResult(page, html);
+  await expect(check).toContainText("Resolved 3 · Remaining 0 · New 0");
+  await pasteResult(page, changed);
+  await expect(check).toContainText("Protected indentation · Remaining");
+  await expect(check).toContainText("Tab-separated text · Resolved");
+  await expect(check).toContainText("New 1");
+  await pasteResult(page, "", text);
+  await expect(check).toContainText("Unverified 3");
+});
