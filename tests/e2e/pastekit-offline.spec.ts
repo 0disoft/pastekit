@@ -108,6 +108,8 @@ test(
     expect((await download).suggestedFilename()).toBe("source.md");
     await expect(input).toHaveValue("save this");
     await expect(page.getByText(/Save your source before closing/)).toHaveCount(0);
+    await page.getByLabel("Paste destination").selectOption("email");
+    await expect(page.getByText(/Save your source before closing/)).toHaveCount(0);
     await input.fill("edit again");
     await expect(page.getByText(/Save your source before closing/)).toBeVisible();
     await input.fill("");

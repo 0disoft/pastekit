@@ -5,14 +5,9 @@
   import type { Translate } from "@0disoft/saylo-core";
   import type { AppSchema } from "../../generated";
   import { comparePaste, type Repair } from "./compare";
-  import { partTransfer, type PartPayload, type Transfer } from "./transfer";
-  import {
-    carryFailures,
-    evaluateTrial,
-    trialFor,
-    type Trial,
-    type PartialCopy,
-  } from "./comparison/recheck";
+  import type { PartPayload, Transfer } from "./transfer";
+  import { evaluateTrial, trialFor, type Trial } from "./comparison/recheck";
+  import type { CopyHistory } from "./copy-history.svelte";
   import type { Finding } from "./compare";
   import { CopyController } from "./copy-controller.svelte";
   import type { SourceBlock } from "../converter/types";
@@ -23,38 +18,27 @@
   let {
     t,
     preview,
-    last,
+    history,
     review,
     baseUrl,
     onjump,
     onclose,
-    partial,
-    preferPart,
-    limited,
-    onrecord,
     onrecopy,
   }: {
     t: Translate<AppSchema>;
     preview: Transfer;
-    last?: Transfer;
+    history: CopyHistory;
     review: boolean;
     baseUrl: string;
     onjump: (start: number, end: number) => void;
     onclose: () => void;
-    partial?: PartialCopy;
-    limited: boolean;
-    preferPart: boolean;
-    onrecord: (item: PartialCopy, part?: boolean) => void;
     onrecopy: () => void;
   } = $props();
+  const { last, partial, limited } = $derived(history);
   let dialog: HTMLDialogElement;
   let field = $state<HTMLTextAreaElement>();
   let selection = $state<"last" | "preview" | "partial">();
-  const selected = $derived(
-    review
-      ? "preview"
-      : (selection ?? (preferPart && partial ? "partial" : last ? "last" : "preview")),
-  );
+  const selected = $derived(review ? "preview" : (selection ?? history.preferred));
   const basis = $derived(
     selected === "partial" && partial ? partial : selected === "last" && last ? last : preview,
   );
@@ -98,22 +82,8 @@
       failed = true;
     }
   }
-  function record(payload: PartPayload, whole: boolean, manualCopy: boolean, trial?: Trial) {
-    // Freeze the current view while the new comparison option appears.
-    selection = selected;
-    if (whole) {
-      if (basis === partial) {
-        const attempt = partial.trial;
-        onrecord(
-          { ...partial, manual: manualCopy, trial: attempt && { ...attempt, checked: false } },
-          true,
-        );
-      } else onrecord({ ...basis, manual: manualCopy });
-    } else {
-      const item = partTransfer(basis, payload, manualCopy);
-      onrecord(carryFailures({ ...item, trial }, partial), true);
-      outcome = undefined;
-    }
+  function request(payload: PartPayload, whole: boolean, trial?: Trial) {
+    return { origin: "comparison" as const, basis, part: whole ? undefined : payload, trial };
   }
   async function write(
     payload: PartPayload,
@@ -121,10 +91,17 @@
     container?: HTMLElement,
     trial?: Trial,
   ) {
-    const status = await clipboard.write(payload, container ?? dialog);
+    // Keep the current basis mounted when recording adds a new comparison option.
+    selection = selected;
+    const status = await history.write(
+      clipboard,
+      payload,
+      container ?? dialog,
+      request(payload, whole, trial),
+    );
     if (status === "denied" && !container) manual = { payload, whole, trial };
     if (status === "copied") {
-      record(payload, whole, false, trial);
+      if (!whole) outcome = undefined;
       if (whole) onrecopy();
     }
     return status === "copied";
@@ -277,7 +254,11 @@
       kind={attempt.payload.html ? "rich" : "text"}
       blocked={true}
       onclose={() => (manual = undefined)}
-      onmanual={() => record(attempt.payload, attempt.whole, true, attempt.trial)}
+      onmanual={() => {
+        selection = selected;
+        history.record(request(attempt.payload, attempt.whole, attempt.trial), true);
+        if (!attempt.whole) outcome = undefined;
+      }}
       oncopy={(container) => write(attempt.payload, attempt.whole, container, attempt.trial)}
     />
   {/if}

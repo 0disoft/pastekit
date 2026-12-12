@@ -286,6 +286,37 @@ test(
   },
 );
 
+test("a pending file cannot replace a newer edit or its tab recovery data", async ({ page }) => {
+  await page.goto("../");
+  const editor = page.locator("html[lang=en] main.ready textarea").first();
+  await page.getByLabel("Restore input in this tab").check();
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
+      document.documentElement.dataset.read = "pending";
+      await new Promise<void>((resolve) =>
+        window.addEventListener("finish-read", () => resolve(), { once: true }),
+      );
+      const bytes = await read.call(this);
+      document.documentElement.dataset.read = "done";
+      return bytes;
+    };
+  });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "old.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("old"),
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-read", "pending");
+  await editor.fill("new");
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-read")));
+  await expect(page.locator("html")).toHaveAttribute("data-read", "done");
+  await expect(editor).toHaveValue("new");
+  await page.reload();
+  await expect(editor).toHaveValue("new");
+});
+
 test("copies individual tables, saves text and ignores IME shortcuts", async ({
   page,
   context,

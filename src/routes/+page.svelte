@@ -26,18 +26,16 @@
     timeZone,
   } from "virtual:saylo/lazy";
   import type { AppSchema } from "../generated";
-  import type { PartialCopy } from "#lib/pastekit/comparison/recheck.ts";
-  import { transfer, partTransfer, fitsHistory, type Transfer } from "#lib/pastekit/transfer.ts";
+  import { CopyHistory } from "#lib/pastekit/copy-history.svelte.ts";
+  import { InputSession } from "#lib/pastekit/input-session.svelte.ts";
+  import { transfer } from "#lib/pastekit/transfer.ts";
   import { recentChoices } from "#lib/pastekit/recent.ts";
   import Tools from "#lib/pastekit/Tools.svelte";
-  import type { Input } from "#lib/pastekit/input.ts";
   import { locales, preferredLocale } from "#lib/pastekit/locales.ts";
-  import { type OutputProfile, type Mode } from "#lib/converter/index.ts";
+  import type { OutputProfile } from "#lib/converter/index.ts";
   import { profiles, baseProfiles, services, bodyStyles } from "#lib/converter/destinations.ts";
   import { checkShell, observeOfflineApp } from "#lib/offline-app.ts";
-  import { saveSource } from "#lib/pastekit/save.ts";
   import { documentBase } from "#lib/converter/links.ts";
-  import type { CodeOptions } from "#lib/converter/types.ts";
   import { CopyController, type CopyKind } from "#lib/pastekit/copy-controller.svelte.ts";
   import { ConversionController } from "#lib/pastekit/conversion-controller.svelte.ts";
   import { groupDiagnostics } from "#lib/pastekit/diagnostics.ts";
@@ -52,22 +50,9 @@
   });
   const i18n = createSvelteStore(store);
   const t = $derived($i18n.t);
-  let partial = $state.raw<PartialCopy>();
-  let preferPart = $state(false);
-  let limited = $state(false);
-  let cleared = 0;
-  function remember(item: PartialCopy, part = false) {
-    limited = !fitsHistory(item);
-    if (part) partial = limited ? undefined : item;
-    else lastCopy = limited ? undefined : item;
-    preferPart = part && !limited;
-  }
-  function record(item: Transfer) {
-    if (item.kind === "table")
-      remember(partTransfer(item, { text: item.text, format: "table" }, item.manual), true);
-    else remember(item);
-  }
-  let lastCopy = $state.raw<Transfer>();
+  const copies = new CopyHistory();
+  const session = new InputSession();
+  const { source, mode, language, settings, baseUrl, exported, saveError } = $derived(session);
   let comparing = $state<false | "review" | "compare">(false);
   let offline = $state(false);
   let activeWorker = $state.raw<ServiceWorker>();
@@ -88,7 +73,6 @@
   });
   let updateReady = $state(false);
   const key = "pastekit.locale";
-  const recoveryKey = "pastekit.session.v1";
   let requestLocale = 0;
   async function choose(locale: string, remember = false) {
     const id = ++requestLocale;
@@ -126,18 +110,6 @@
     const [component] = await Promise.all([module, loadMessages(names)]);
     return component;
   }
-  async function restoreInput() {
-    try {
-      const raw = sessionStorage.getItem(recoveryKey);
-      if (raw !== null) {
-        const { parseInput } = await import("#lib/pastekit/input.ts");
-        apply(parseInput(raw));
-        recover = true;
-      }
-    } catch {
-      /* Storage or the saved input may be unavailable. */
-    }
-  }
   onMount(() => {
     recentProfiles = historyProfiles.read();
     let preferred = preferredLocale(navigator.languages);
@@ -147,7 +119,7 @@
     } catch {
       /* Storage is optional. */
     }
-    void Promise.all([choose(preferred), restoreInput()]).then(() => (ready = true));
+    void Promise.all([choose(preferred), session.restore()]).then(() => (ready = true));
     if (dev) return connectDev(store, { catalogSource });
     const events = new AbortController();
     const connection = () => {
@@ -202,13 +174,6 @@
   const clipboard = new CopyController();
   const copying = $derived(clipboard.busy);
   const { output, pending, tooLarge, failed, hasRelativeLinks } = $derived(conversion);
-  let settings = $state<CodeOptions>({
-    theme: "github-light",
-    lineNumbers: false,
-    showFilename: true,
-    filename: "",
-    highlights: "",
-  });
   let expanded = $state(false);
   const notes = $derived(
     pending
@@ -217,13 +182,6 @@
           t(message, { count }),
         ),
   );
-  let mode = $state<Mode>("markdown");
-  let language = $state("javascript");
-  let source = $state("");
-  let baseUrl = $state("");
-
-  let saveError = $state(false);
-  let exported = $state(false);
   $effect(() => {
     if (!updateReady || !source || exported) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -233,67 +191,12 @@
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   });
-  function downloadSource() {
-    try {
-      saveSource(source, mode === "markdown");
-      exported = true;
-      saveError = false;
-    } catch {
-      saveError = true;
-    }
-  }
   let ready = $state(false);
-  let recover = $state(false);
-  let storageError = $state(false);
-  let fileError = $state(false);
-  let previous = $state<Input>();
-  let request = 0;
-  function snapshot(): Input {
-    return {
-      source,
-      baseUrl: baseUrl || undefined,
-      mode,
-      language,
-      filename: settings.filename ?? "",
-      highlights: settings.highlights ?? "",
-    };
-  }
-  function apply(input: Input) {
-    source = input.source;
-    baseUrl = input.baseUrl ?? "";
-    mode = input.mode;
-    language = input.language;
-    settings.filename = input.filename;
-    settings.highlights = input.highlights;
-    fileError = false;
-    request++;
-  }
-  function clear() {
-    previous = snapshot();
-    apply({ ...previous, baseUrl: "", source: "", filename: "", highlights: "" });
-  }
-  function undo() {
-    if (previous) apply(previous);
-    previous = undefined;
-  }
-  async function openFiles(files: FileList) {
-    const id = ++request;
-    fileError = false;
-    if (files.length !== 1) {
-      fileError = true;
-      return;
-    }
-    try {
-      const file = files[0];
-      const { readInput } = await import("#lib/pastekit/input.ts");
-      const input = await readInput(file);
-      if (id !== request || comparing || dialog || (source && !window.confirm(t("app:replace"))))
-        return;
-      previous = source ? snapshot() : undefined;
-      apply(input);
-    } catch {
-      if (id === request) fileError = true;
-    }
+  function openFiles(files: FileList) {
+    return session.openFiles(
+      files,
+      () => !comparing && !dialog && (!source || window.confirm(t("app:replace"))),
+    );
   }
   function drag(event: DragEvent) {
     if (!event.dataTransfer?.types.includes("Files")) return;
@@ -301,41 +204,8 @@
     if (event.type === "drop" && ready && !comparing && !dialog)
       void openFiles(event.dataTransfer.files);
   }
-  function persist(input: Input) {
-    try {
-      sessionStorage.setItem(
-        recoveryKey,
-        JSON.stringify({ ...input, baseUrl: documentBase(input.baseUrl)?.href }),
-      );
-      storageError = false;
-    } catch {
-      storageError = true;
-      try {
-        sessionStorage.removeItem(recoveryKey);
-      } catch {
-        /* Storage disabled. */
-      }
-    }
-  }
-  let wasEnabled = false;
   $effect(() => {
-    if (!ready) return;
-    if (!recover) {
-      if (wasEnabled) {
-        try {
-          sessionStorage.removeItem(recoveryKey);
-          storageError = false;
-        } catch {
-          storageError = true;
-        }
-      }
-      wasEnabled = false;
-      return;
-    }
-    wasEnabled = true;
-    const input = snapshot();
-    const timeout = setTimeout(() => persist(input), 200);
-    return () => clearTimeout(timeout);
+    if (ready) return session.schedulePersistence();
   });
   function shortcut(event: KeyboardEvent) {
     if (
@@ -353,38 +223,25 @@
   const hasCode = $derived(mode === "code" || !!output?.stats.codeBlocks);
   $effect(() => {
     comparing = false;
-    exported = false;
     dialog = undefined;
     clipboard.reset();
-    saveError = false;
-    if (!source) {
-      lastCopy = partial = undefined;
-      limited = false;
-      preferPart = false;
-      cleared++;
-    }
+    if (!source) copies.clear();
     return conversion.schedule(source, mode, language, profile, settings, baseUrl);
   });
 
   async function copy(kind: CopyKind, container?: HTMLElement, table?: string) {
     if (copying || pending) return false;
     const current = output;
-    const epoch = cleared;
     const original = source;
     const item =
       current && kind !== "source" ? transfer(current, original, kind, table) : undefined;
     if (!item && !(kind === "source" && failed && original)) return false;
-    const status = await clipboard.write(
+    const status = await copies.write(
+      clipboard,
       { text: item?.text ?? original, html: item?.kind === "rich" ? item.output.html : undefined },
       container,
+      item ? { origin: "editor", basis: item } : undefined,
     );
-    if (
-      (status === "copied" || status === "copiedAfterEdit") &&
-      item &&
-      source &&
-      epoch === cleared
-    )
-      record(item);
     if (status === "denied" && !container) dialog = { kind, blocked: true, table };
     return status === "copied";
   }
@@ -398,9 +255,7 @@
 <svelte:window
   ondragover={drag}
   ondrop={drag}
-  onpagehide={() => {
-    if (recover) persist(snapshot());
-  }}
+  onpagehide={() => session.persist()}
 />
 <main lang={$i18n.locale} class:ready inert={!ready}>
   <header>
@@ -435,7 +290,7 @@
   </div>
   {#if hasCode && expanded}
     {#await feature(import("#lib/pastekit/CodeSettings.svelte"), "settings") then module}
-      <module.default {mode} {t} bind:settings />
+      <module.default {mode} {t} bind:settings={session.settings} />
     {:catch}<p>{t("app:invalid")}</p>{/await}
   {/if}
   <Tools
@@ -443,14 +298,14 @@
     {output}
     busy={pending || copying}
     filled={!!source}
-    bind:recover
+    bind:recover={session.recover}
     open={openFiles}
-    {clear}
-    undo={previous ? undo : undefined}
+    clear={() => session.clear()}
+    undo={session.previous ? () => session.undo() : undefined}
     copyTable={(table) => copy("text", undefined, table)}
   />
-  {#if fileError}<p role="alert">{t("app:fileError")}</p>{/if}
-  {#if storageError}<p role="alert">{t("app:storageError")}</p>{/if}
+  {#if session.fileError}<p role="alert">{t("app:fileError")}</p>{/if}
+  {#if session.storageError}<p role="alert">{t("app:storageError")}</p>{/if}
   {#if mode === "markdown" && (hasRelativeLinks || baseUrl)}
     {@const invalid = !!baseUrl.trim() && !documentBase(baseUrl)}
     <div class="base">
@@ -459,7 +314,7 @@
           type="url"
           autocomplete="off"
           spellcheck="false"
-          bind:value={baseUrl}
+          bind:value={session.baseUrl}
           placeholder="https://example.org/docs/"
           aria-invalid={invalid}
           aria-describedby="base-help"
@@ -472,24 +327,21 @@
     <section>
       <div class="bar">
         <div class="tabs">
-          <button aria-pressed={mode === "markdown"} onclick={() => (mode = "markdown")}>
+          <button aria-pressed={mode === "markdown"} onclick={() => session.setMode("markdown")}>
             <FileText size={16} />Markdown
           </button>
-          <button aria-pressed={mode === "code"} onclick={() => (mode = "code")}>
+          <button aria-pressed={mode === "code"} onclick={() => session.setMode("code")}>
             <CodeXml size={16} />{t("app:code")}
           </button>
         </div>
         {#if mode === "code"}
           {#await feature(import("#lib/pastekit/LanguageSelect.svelte"), "settings") then module}
-            <module.default bind:language filename={settings.filename ?? ""} {t} />
+            <module.default bind:language={session.language} filename={settings.filename ?? ""} {t} />
           {:catch}<small>{t("app:invalid")}</small>{/await}
         {:else if !source}
           <button
             class="example"
-            onclick={() => {
-              previous = undefined;
-              source = t("app:example");
-            }}
+            onclick={() => session.edit(t("app:example"))}
           >
             <WandSparkles size={15} />{t("app:sample")}
           </button>
@@ -500,11 +352,7 @@
         aria-label={t("app:input")}
         autocomplete="off"
         spellcheck="false"
-        bind:value={source}
-        oninput={() => {
-          previous = undefined;
-          fileError = false;
-        }}
+        bind:value={() => source, (value) => session.edit(value)}
         onkeydown={shortcut}
         placeholder={t(mode === "code" ? "app:codeHint" : "app:markdownHint")}></textarea>
     </section>
@@ -565,7 +413,7 @@
                 <button disabled={copying || pending} onclick={() => copy("source")}>
                   {t("app:sourceCopy")}
                 </button>
-                <button disabled={pending} onclick={downloadSource}>{t("app:sourceSave")}</button>
+                <button disabled={pending} onclick={() => session.downloadSource()}>{t("app:sourceSave")}</button>
               </div>
               {#if saveError}<p role="alert">{t("app:downloadError")}</p>{/if}
             </div>
@@ -593,17 +441,13 @@
         preview={transfer(output, source)}
         {baseUrl}
         review={comparing === "review"}
-        last={comparing === "review" ? undefined : lastCopy}
+        history={copies}
         onjump={(start, end) => {
           comparing = false;
           editor.focus();
           editor.setSelectionRange(start, end);
         }}
         onclose={() => (comparing = false)}
-        {partial}
-        {preferPart}
-        {limited}
-        onrecord={remember}
         onrecopy={() => {
           comparing = false;
           clipboard.success();
@@ -623,7 +467,8 @@
         kind={kind === "source" ? "text" : kind}
         blocked={dialog.blocked}
         onmanual={() => {
-          if (output && kind !== "source") record(transfer(output, source, kind, table, true));
+          if (output && kind !== "source")
+            copies.record({ origin: "editor", basis: transfer(output, source, kind, table) }, true);
         }}
         onclose={() => (dialog = undefined)}
         oncopy={(container) => copy(kind, container, table)}
@@ -684,7 +529,7 @@
       <small>{t("app:updateReady")}</small>
       {#if source && !exported}
         <small role="alert">{t("app:unsaved")}</small>
-        <button onclick={downloadSource}>{t("app:sourceSave")}</button>
+        <button onclick={() => session.downloadSource()}>{t("app:sourceSave")}</button>
         {#if saveError}<small role="alert">{t("app:downloadError")}</small>{/if}
       {/if}
     {/if}
