@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { reviewAndReplaceMarkdown } from "../fixtures/markdown-browser";
 import { expect, test } from "@playwright/test";
 
@@ -6,14 +7,24 @@ for (const mobile of [false, true]) {
     page,
   }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
-    await page.clock.install();
     await page.goto("./");
     await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "HTML 원문 보기", exact: true }).click();
     await expect(page.getByLabel("복사용 HTML 원문", { exact: true })).toHaveValue(/DC-CODE-PASTE/);
 
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    const manifest: Record<string, { file: string }> = JSON.parse(
+      await readFile(".svelte-kit/output/client/.vite/manifest.json", "utf8"),
+    );
+    const rust = manifest["node_modules/@shikijs/langs/dist/rust.mjs"].file;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/" + rust, async (route) => {
+      await gate;
+      await route.continue();
+    });
     try {
       await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
       await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
@@ -29,7 +40,7 @@ for (const mobile of [false, true]) {
       await expect(source).toHaveAttribute("aria-label", "HTML 원문 생성 중");
       await expect(page.locator(".preview-size")).toHaveText("HTML 생성 중");
       await expect(page.getByRole("button", { name: "원문 복사", exact: true })).toBeDisabled();
-      await page.clock.runFor(1000);
+      release();
       await expect(source).toBeEnabled();
       await expect(source).toHaveValue(/FRESH_EXPORT/);
       await expect(source).not.toHaveValue(/DC-CODE-PASTE/);
@@ -37,7 +48,7 @@ for (const mobile of [false, true]) {
       await expect(page.locator(".preview-size")).toHaveText(/^HTML \d+KB$/);
       await expect(page.getByRole("button", { name: "원문 복사", exact: true })).toBeEnabled();
     } finally {
-      await page.clock.resume();
+      release();
     }
   });
 }

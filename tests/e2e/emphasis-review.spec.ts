@@ -148,9 +148,10 @@ test("preserves the reviewed passage position through focus mode", async ({ page
   await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
   await markdown(
     page,
-    `# 오래 읽는 글\n\n${Array.from({ length: 30 }, (_, index) => `**강조 ${index + 1}. ${"생각할 여유를 두고 읽는 문장. ".repeat(8)}**`).join("\n\n")}`,
+    `# 오래 읽는 글\n\n${Array.from({ length: 30 }, (_, index) => `**강조 ${index + 1}. ${"생각할 여유를 두고 읽는 문장. ".repeat(8).trimEnd()}**`).join("\n\n")}`,
   );
   const panel = await review(page);
+  await expect(panel.locator(".passage-text")).toHaveCount(30);
   const passage = panel.locator(".passage-text").nth(19);
   await passage.scrollIntoViewIfNeeded();
   await passage.evaluate((element) => {

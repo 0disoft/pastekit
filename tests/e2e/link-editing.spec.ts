@@ -17,8 +17,10 @@ for (const mobile of [false, true]) {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     await loadText(page, "링크를 추가할 글자");
     await page.locator(".article-editor > p").click();
-    await page.keyboard.press("Home");
-    await page.keyboard.press("Shift+End");
+    await page.locator(".article-editor > p").selectText();
+    await expect
+      .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+      .toBe("링크를 추가할 글자");
     if (mobile) await page.getByRole("button", { name: "블록 삽입 패널", exact: true }).click();
     await page.getByRole("button", { name: "링크 삽입", exact: true }).click();
     const input = page.getByLabel("링크 주소", { exact: true });

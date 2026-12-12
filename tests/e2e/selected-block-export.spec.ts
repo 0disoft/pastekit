@@ -74,6 +74,9 @@ test("copies a pinned code block and exports a reversed selection of adjacent bl
     tiptap.commands.insertContent("새 편집 ");
   });
   await dialog.getByRole("button", { name: "HTML 복사", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as ClipboardWindow).selectedHtml))
+    .toBeDefined();
   const html = await page.evaluate(() => (window as ClipboardWindow).selectedHtml ?? "");
   expect(html).toContain("sample.fy");
   expect(html).toContain("return");
@@ -83,6 +86,9 @@ test("copies a pinned code block and exports a reversed selection of adjacent bl
   expect(await page.evaluate(() => (window as ClipboardWindow).selectedText)).toBe(code);
   await dialog.getByRole("button", { name: "PNG 복사", exact: true }).click();
   await expect(dialog.getByText("선택한 블록을 복사했습니다.")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (window as ClipboardWindow).selectedPng))
+    .toBeDefined();
   const png = await page.evaluate(() => (window as ClipboardWindow).selectedPng);
   expect(png?.width).toBe(1560);
   expect(png?.height).toBeGreaterThan(80);
