@@ -133,6 +133,7 @@ export type AppSchema = {
   "compare:fullResult": {};
   "compare:indentCode": {};
   "compare:jump": {};
+  "compare:jumpCurrent": {};
   "compare:lastCopy": {};
   "compare:lineRef": { count: number | string };
   "compare:linkText": {};
@@ -189,6 +190,7 @@ export type AppSchema = {
   "compare:risks": {};
   "compare:row": { count: number | string };
   "compare:same": {};
+  "compare:selectionDropped": {};
   "compare:serviceChecks": {};
   "compare:showSource": {};
   "compare:status_changed": {};

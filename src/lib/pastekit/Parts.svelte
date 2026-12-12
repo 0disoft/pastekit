@@ -1,4 +1,7 @@
 <script lang="ts">
+  import type { InputSession } from "./input-session.svelte";
+  import { untrack } from "svelte";
+  import { BlockSelection } from "./locations";
   import type { Translate } from "@0disoft/saylo-core";
   import type { AppSchema } from "../../generated";
   import type { ConversionResult } from "../converter/types";
@@ -14,6 +17,7 @@
   } from "./selection";
 
   let {
+    session,
     t,
     output,
     source,
@@ -22,6 +26,7 @@
     write,
     onedit,
   }: {
+    session: Pick<InputSession, "selection">;
     t: Translate<AppSchema>;
     output: ConversionResult;
     source: string;
@@ -33,7 +38,9 @@
 
   const rows = $derived(selectionRows(output));
   const render = $derived(selectionRenderer(output, source, baseUrl));
-  let selected = $state.raw(new Set<string>());
+  const memory = untrack(() => (session.selection ??= new BlockSelection()));
+  let selected = $state.raw(memory.ids);
+  let dropped = $state(memory.dropped);
   let query = $state("");
   let filter = $state("all");
   let limit = $state(25);
@@ -83,7 +90,9 @@
       if (add) next.add(r.block.id);
       else next.delete(r.block.id);
     }
+    dropped = false;
     selected = next;
+    memory.update(output, source, next);
     ranging = false;
     anchor = undefined;
     if (!next.size) {
@@ -116,6 +125,7 @@
 
 <div class="picker">
   <p>{t("compare:repairHint")}</p>
+  {#if dropped}<p role="status">{t("compare:selectionDropped")}</p>{/if}
   <div class="filters">
     <input
       type="search"

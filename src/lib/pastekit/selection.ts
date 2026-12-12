@@ -1,13 +1,12 @@
+import { blockLocations, selectedContent, type BlockLocation } from "./fragments";
 import { policies } from "../converter/profiles";
 import { portableHtml } from "../converter/renderers/html";
-import type { ConversionResult, SourceBlock, Fragment } from "../converter/types";
+import type { ConversionResult, Fragment } from "../converter/types";
 import { documentBase } from "../converter/links";
 import { parseMarkdown } from "../converter/markdown";
 import { renderPlainText } from "../converter/renderers/plain-text";
-import { selectedContent } from "./fragments";
 
-export type Row = {
-  block: SourceBlock;
+export type Row = BlockLocation & {
   part: Fragment;
   index: number;
   type: "code" | "table" | "body";
@@ -15,12 +14,13 @@ export type Row = {
 export type LinkMode = "keep" | "label" | "absolute";
 
 export function selectionRows(output: ConversionResult): Row[] {
-  const byId = new Map(output.blocks.map((b) => [b.id, b]));
+  const byId = blockLocations(output);
   return (output.fragments ?? []).map((part, index) => {
-    const block = byId.get(part.blockId)!;
+    const location = byId.get(part.blockId)!;
+    const { block } = location;
     return {
       part,
-      block,
+      ...location,
       index,
       type:
         block.tableIndex !== undefined ? "table" : block.codeText !== undefined ? "code" : "body",
@@ -83,10 +83,10 @@ function adjustHtml(html: string, links: ReadonlyMap<string, string>) {
 export function selectionRenderer(output: ConversionResult, source: string, baseUrl?: string) {
   let parsed: ReturnType<typeof parseMarkdown> | undefined;
   return (rows: Row[], links: ReadonlyMap<string, string>) => {
-    if (!rows.length) return;
+    if (!rows.length || rows.some((row) => row.revision !== output.sourceRevision)) return;
     const edits = new Map<string, { html: string; text: string }>();
     const tables: string[] = [];
-    for (const { block, part, index } of rows) {
+    for (const { block, htmlRange, index } of rows) {
       if (links.size && block.references?.some((href) => links.has(href))) {
         parsed ??= parseMarkdown(source, [], baseUrl);
         const { tokens, roots } = parsed;
@@ -97,7 +97,7 @@ export function selectionRenderer(output: ConversionResult, source: string, base
           html:
             policies[output.profile].capabilities.links === "inline-url"
               ? portableHtml(items, links, policies[output.profile])
-              : adjustHtml(output.html.slice(part.start, part.end), links),
+              : adjustHtml(output.html.slice(htmlRange!.start, htmlRange!.end), links),
           text: plain,
         });
         if (block.tableIndex !== undefined) tables.push(safe[0]);

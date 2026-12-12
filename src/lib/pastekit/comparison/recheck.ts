@@ -9,6 +9,7 @@ export interface Trial {
   initial?: string[];
   failures: number;
   checked: boolean;
+  revision?: number;
 }
 export interface PartialCopy extends Transfer {
   trial?: Trial;
@@ -34,6 +35,7 @@ function issues(result: Result) {
 export function trialFor(method: Repair["kind"], result?: Result, location?: Difference): Trial {
   return {
     method,
+    revision: location?.location?.revision,
     target: location ? location.key + "/" + location.index : "resolved",
     initial: result && !result.plain ? issues(result) : undefined,
     failures: 0,
@@ -52,6 +54,7 @@ const expected: Record<Repair["kind"], Key> = {
 export function evaluateTrial(part: PartialCopy, basis: Transfer, result: Result) {
   const trial = part.trial;
   if (!trial || part.output.sourceRevision !== basis.output.sourceRevision) return;
+  if (trial.revision !== undefined && trial.revision !== basis.output.sourceRevision) return;
   if (part !== basis) {
     if (basis.kind !== "rich" || trial.method === "resolved") return;
     if (!trial.initial) return { unknown: true } as const;

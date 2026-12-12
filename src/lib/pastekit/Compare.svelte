@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { InputSession } from "./input-session.svelte";
   import { destinations } from "../converter/destinations";
   import Review from "./Review.svelte";
   import PasteResults from "./PasteResults.svelte";
@@ -13,10 +14,12 @@
   import { CopyController } from "./copy-controller.svelte";
   import type { SourceBlock } from "../converter/types";
 
+  import { correspond } from "./locations";
   import { lineRange } from "./fragments";
   import CopyDialog from "./CopyDialog.svelte";
   import { X } from "@lucide/svelte";
   let {
+    session,
     t,
     preview,
     history,
@@ -26,6 +29,7 @@
     onclose,
     onrecopy,
   }: {
+    session: Pick<InputSession, "selection">;
     t: Translate<AppSchema>;
     preview: Transfer;
     history: CopyHistory;
@@ -49,6 +53,14 @@
     selection = value;
     field?.focus();
   }
+  const targets = $derived(
+    basis === preview || basis === partial
+      ? undefined
+      : correspond(
+          { ...basis.output, source: basis.source },
+          { ...preview.output, source: preview.source },
+        ),
+  );
   const lines = $derived(basis.source.split(/\r\n?|\n/));
   let result = $state.raw<ReturnType<typeof comparePaste>>();
   let failed = $state(false);
@@ -125,16 +137,17 @@
     </summary>
     <pre></pre>
   </details>
-  {#if review}
+  {@const target = basis === preview ? block : targets?.get(block.id)}
+  {#if target}
     <button
       class="fix"
       disabled={busy}
       onclick={() => {
         dialog.close();
-        onjump(...lineRange(basis.source, block.startLine, block.endLine));
+        onjump(...lineRange(preview.source, target.startLine, target.endLine));
       }}
     >
-      {t("compare:jump")}
+      {t(basis === preview ? "compare:jump" : "compare:jumpCurrent")}
     </button>
   {/if}
 {/snippet}
@@ -234,6 +247,7 @@
         />
       {/key}{/if}
     {#if basis !== partial && (review || result)}<Review
+        {session}
         showRisks={review}
         {t}
         {basis}

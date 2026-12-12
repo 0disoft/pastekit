@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { InputSession } from "./input-session.svelte";
   import type { Snippet } from "svelte";
   import type { Translate } from "@0disoft/saylo-core";
   import type { AppSchema } from "../../generated";
@@ -8,11 +9,13 @@
   import type { Repair } from "./compare";
 
   import { outputQuality, serviceGuidance } from "./quality";
+  import { blockLocations } from "./fragments";
   import Parts from "./Parts.svelte";
   import { groupDiagnostics } from "./diagnostics";
   import { resolveRelative } from "../converter/links";
   import { resolvedLink } from "./compare";
   let {
+    session,
     t,
     basis,
     busy,
@@ -24,6 +27,7 @@
     baseUrl,
     onedit,
   }: {
+    session: Pick<InputSession, "selection">;
     t: Translate<AppSchema>;
     basis: Transfer;
     busy: boolean;
@@ -42,9 +46,9 @@
   let base = $state("");
   const sampleBase = new URL("https://example.invalid/");
   const conversion = $derived.by(() => {
-    const byId = new Map(basis.output.blocks.map((b) => [b.id, b]));
+    const byId = blockLocations(basis.output);
     return groupDiagnostics(basis.output.diagnostics, true).flatMap((issue) => {
-      const block = byId.get(issue.blockId ?? "");
+      const block = byId.get(issue.blockId ?? "")?.block;
       if (!block) return [];
       return [
         {
@@ -131,7 +135,7 @@
   <details class="selection" ontoggle={(event) => { if (event.currentTarget.open) started = true; }}>
     <summary>{t("compare:parts")}</summary>
     {#if started}
-      <Parts {t} output={basis.output} source={basis.source} {baseUrl} {busy} {write} {onedit} />
+      <Parts {session} {t} output={basis.output} source={basis.source} {baseUrl} {busy} {write} {onedit} />
     {/if}
   </details>
 {/if}

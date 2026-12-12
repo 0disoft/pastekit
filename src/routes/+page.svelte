@@ -228,6 +228,10 @@
     return conversion.schedule(source, mode, language, profile, settings, baseUrl);
   });
 
+  $effect(() => {
+    if (output && !pending) session.selection?.update(output, source);
+  });
+
   async function copy(kind: CopyKind, container?: HTMLElement, table?: string) {
     if (copying || pending) return false;
     const current = output;
@@ -433,6 +437,7 @@
         {baseUrl}
         review={comparing === "review"}
         history={copies}
+        {session}
         onjump={(start, end) => {
           comparing = false;
           editor.focus();

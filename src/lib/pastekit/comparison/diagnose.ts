@@ -1,3 +1,4 @@
+import type { BlockLocation } from "../fragments";
 import type { SourceBlock } from "../../converter/types";
 import type { Snapshot } from "./snapshot";
 import { anchors, regions, matchBlocks } from "./align";
@@ -10,6 +11,7 @@ export interface Difference {
   state: "content" | "format" | "missing" | "added" | "moved" | "unknown";
   index?: number;
   block?: SourceBlock;
+  location?: BlockLocation;
   before?: string;
   after?: string;
   row?: number;
@@ -62,7 +64,12 @@ function signatures(s: Snapshot, key: Field) {
   if (key === "body") return s.paragraphs;
   return s[key].map((value) => JSON.stringify(value));
 }
-export function diagnose(before: Snapshot, after: Snapshot, blocks: SourceBlock[]) {
+export function diagnose(
+  before: Snapshot,
+  after: Snapshot,
+  blocks: SourceBlock[],
+  byId?: ReadonlyMap<string, BlockLocation>,
+) {
   const owners = {
     links: blocks.flatMap((b) => Array<SourceBlock>(b.links ?? 0).fill(b)),
     emphasis: blocks.flatMap((b) => Array<SourceBlock>(b.emphasis ?? 0).fill(b)),
@@ -117,7 +124,14 @@ export function diagnose(before: Snapshot, after: Snapshot, blocks: SourceBlock[
     }
     for (const [i, j] of matches.entries()) {
       if (j === "unknown") continue;
-      const base = { key, index: i, block: locations[i], before: original[i] };
+      const block = locations[i];
+      const base = {
+        key,
+        index: i,
+        block,
+        location: block && byId?.get(block.id),
+        before: original[i],
+      };
       if (j === "missing") {
         if (!check.same) findings.push({ ...base, state: "missing" });
         continue;

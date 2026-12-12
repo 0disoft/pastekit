@@ -33,6 +33,8 @@
   "repairHint": "Only the selected part is copied. Your source stays unchanged.",
   "plainCopy": "This copy contains text only. Formatting cannot be checked.",
   "parts": "Copy selected blocks",
+  "selectionDropped": "Some selected blocks could not be matched after editing. Check the selection before copying.",
+  "jumpCurrent": "Go to current source",
   "jump": "Go to source",
   "pickSearch": "Search blocks",
   "pickFilter": "Block type",

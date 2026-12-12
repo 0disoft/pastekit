@@ -1,3 +1,4 @@
+import { blockLocations } from "./fragments";
 import { maxRoundtripHtmlChars } from "../paste-fragment";
 import type { Transfer } from "./transfer";
 import { snapshot } from "./comparison/snapshot";
@@ -28,6 +29,7 @@ export function comparePaste(
     snapshot(basis.output.html),
     snapshot(html),
     basis.output.blocks,
+    blockLocations(basis.output),
   );
   const repairs = repairFactory(basis.output);
   return {

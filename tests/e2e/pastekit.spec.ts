@@ -1284,3 +1284,53 @@ test(
     await expect(dialog.getByText("Copy rich text (1)")).toBeEnabled();
   },
 );
+
+test("tracks selected blocks across edits and warns about ambiguous copies @pages-smoke", async ({
+  page,
+}) => {
+  await page.goto("../");
+  const editor = page.locator("html[lang=en] main.ready textarea").first();
+  const dialog = page.getByRole("dialog");
+  const boxes = dialog.getByRole("checkbox");
+  async function open(source: string) {
+    await editor.fill(source);
+    await page.getByText("Review before copying", { exact: true }).click();
+    await page.getByText("Copy selected blocks", { exact: true }).click();
+  }
+  await open("first\n\nsecond\n\nthird");
+  await boxes.nth(1).check();
+  await page.keyboard.press("Escape");
+  await open("intro\n\nthird\n\nsecond");
+  await expect(boxes.nth(2)).toBeChecked();
+  await expect(boxes.nth(1)).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await open("third\n\nsecond\n\nsecond");
+  await expect(dialog.getByText(/could not be matched/)).toBeVisible();
+  await expect(dialog.locator("input:checked")).toHaveCount(0);
+});
+
+test("jumps from a historical finding to the corresponding current lines", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Native clipboard permissions");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("../");
+  const editor = page.locator("html[lang=en] main.ready textarea").first();
+  const link = "[Docs](https://example.org/)";
+  await editor.fill(link);
+  await page.getByText("Copy rich text", { exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Copied");
+  await editor.fill("😀 intro\n\n" + link);
+  await expect(page.locator("article")).toContainText("intro");
+  await page.getByText("Check pasted result", { exact: true }).click();
+  await pasteResult(page, "<p>Docs</p>");
+  await page.getByText("Go to current source", { exact: true }).click();
+  await expect(editor).toBeFocused();
+  expect(
+    await editor.evaluate((el: HTMLTextAreaElement) =>
+      el.value.slice(el.selectionStart, el.selectionEnd),
+    ),
+  ).toBe(link);
+});

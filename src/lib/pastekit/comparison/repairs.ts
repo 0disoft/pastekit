@@ -28,10 +28,11 @@ function codeRepair(text: string, indent: boolean): Repair {
 // Only original output is eligible for clipboard generation.
 export function repairFactory(output: Transfer["output"]) {
   let tables: NodeListOf<HTMLTableElement> | undefined;
-  return ({ key, index, block, state, before }: Difference): Repair[] => {
+  return ({ key, index, block, location, state, before }: Difference): Repair[] => {
     if (
       index === undefined ||
       !block ||
+      (location && (location.revision !== output.sourceRevision || location.block !== block)) ||
       state === "moved" ||
       state === "unknown" ||
       state === "added"

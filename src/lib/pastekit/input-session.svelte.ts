@@ -1,3 +1,4 @@
+import type { BlockSelection } from "./locations";
 import type { CodeOptions, Mode } from "../converter/types";
 import { documentBase } from "../converter/links";
 import type { Input } from "./input";
@@ -6,6 +7,7 @@ import { saveSource } from "./save";
 const recoveryKey = "pastekit.session.v1";
 
 export class InputSession {
+  selection?: BlockSelection;
   source = $state("");
   mode = $state<Mode>("markdown");
   language = $state("javascript");
@@ -40,11 +42,13 @@ export class InputSession {
   // The source download depends only on the text and the file type.
   setMode(mode: Mode) {
     if (this.mode === mode) return;
+    this.selection = undefined;
     this.mode = mode;
     this.exported = this.saveError = false;
   }
 
   edit(source: string) {
+    if (!source) this.selection = undefined;
     this.request++;
     this.source = source;
     this.previous = undefined;
@@ -52,6 +56,7 @@ export class InputSession {
   }
 
   private apply(input: Input, previous?: Input) {
+    this.selection = undefined;
     this.edit(input.source);
     this.previous = previous;
     this.baseUrl = input.baseUrl ?? "";
