@@ -279,3 +279,36 @@ test("keeps all 20 saved presets intact on a failed overwrite and retries withou
     ...updated.filter((p) => p.name !== "Last"),
   ]);
 });
+
+test("reuses unchanged preset previews and refreshes both when the base changes", async ({
+  page,
+}) => {
+  await page.goto("../");
+  await page
+    .locator("html[lang=en] main.ready textarea")
+    .first()
+    .fill("# Summary\n\nA|B\n---|---\n1|2");
+  await expect(page.locator("article table")).toHaveCount(1);
+  await page.getByRole("button", { name: "Output presets" }).click();
+  const dialog = page.getByRole("dialog");
+  const tables = dialog.locator("article table");
+  await expect(tables).toHaveCount(2);
+  // Keep references to the actual rendered content, not just its containers.
+  const original = await dialog.evaluateHandle((el) =>
+    Array.from(el.querySelectorAll("article table")),
+  );
+  await dialog.getByLabel("Preset name").fill("Report");
+  await expect(dialog.locator("section > strong").last()).toHaveText("Report");
+  expect(await original.evaluate((nodes) => nodes.map((node) => node.isConnected))).toEqual([
+    true,
+    true,
+  ]);
+  await dialog.getByLabel("Headings").selectOption("bold");
+  await expect(dialog.locator("article strong")).toHaveText("Summary");
+  expect(await original.evaluate((nodes) => nodes[0].isConnected)).toBe(true);
+  await dialog.getByRole("combobox", { name: "Base destination" }).selectOption("email");
+  await expect(dialog.locator('article table[cellpadding="6"]')).toHaveCount(2);
+  await expect(dialog.locator("article h1")).toHaveCount(2);
+  expect(await original.evaluate((nodes) => nodes[0].isConnected)).toBe(false);
+  await original.dispose();
+});

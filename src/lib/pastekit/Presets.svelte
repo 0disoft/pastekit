@@ -103,41 +103,57 @@
 
   const executor = new Executor();
   let revision = 0;
-  let preview = $state.raw<ConversionResult[]>();
+  // Only the label depends on the preset name. Keep it out of render invalidation.
+  const rules = $derived(current && JSON.stringify({ ...current, name: "" }));
+  const base = $derived(draft.base);
+  const input = $derived({
+    source:
+      source ||
+      (mode === "markdown"
+        ? t("app:example") + "\n\n[PasteKit](https://example.com)\n\nA | B\n--- | ---\n123 | 42"
+        : "  const n = 42;"),
+    mode,
+    language,
+    profile: base,
+    options: { ...settings, baseUrl },
+  });
+  let baseline = $state.raw<{ input: typeof input; output: ConversionResult }>();
+  let preview = $state.raw<ConversionResult>();
   let failed = $state(false);
   onDestroy(() => executor.dispose());
   $effect(() => {
-    const preset = current;
+    const job = input;
+    const cached = untrack(() => baseline);
+    if (cached?.input !== job) baseline = undefined;
     preview = undefined;
     failed = false;
-    if (!preset) return;
-    const job = {
-      source:
-        source ||
-        (mode === "markdown"
-          ? t("app:example") + "\n\n[PasteKit](https://example.com)\n\nA | B\n--- | ---\n123 | 42"
-          : "  const n = 42;"),
-      mode,
-      language,
-      profile: preset.base,
-    };
-    const options = { ...settings, baseUrl };
+    if (!rules) return;
+    const preset = untrack(() => current);
     const controller = new AbortController();
     const { signal } = controller;
+    async function render(custom?: OutputPreset) {
+      const report = await executor.run(
+        { ...job, id: ++revision, options: { ...job.options, preset: custom } },
+        signal,
+      );
+      signal.throwIfAborted();
+      const output = availableOutput(report);
+      if (!output) throw new Error();
+      return output;
+    }
     const timer = setTimeout(async () => {
       try {
-        const results: ConversionResult[] = [];
-        for (const custom of [undefined, preset]) {
-          const report = await executor.run(
-            { ...job, id: ++revision, options: { ...options, preset: custom } },
-            signal,
-          );
+        if (
+          cached?.input !== job ||
+          cached.output.diagnostics.some((d) => d.code === "highlight-failed")
+        ) {
+          const output = await render();
           signal.throwIfAborted();
-          const output = availableOutput(report);
-          if (!output) throw new Error();
-          results.push(output);
+          baseline = { input: job, output };
         }
-        preview = results;
+        const result = await render(preset);
+        signal.throwIfAborted();
+        preview = result;
       } catch {
         if (!signal.aborted) failed = true;
       }
@@ -219,22 +235,24 @@
     {#if draft.tables!=="html" && draft.links==="anchor"}<p>{t("settings:textLinks")}</p>{/if}
     {#if draft.base==="portable" && !presetPolicy(draft).capabilities.textContainers}<p>{t("settings:customLists")}</p>{/if}
     {#if !source}<p>{t("settings:exampleUsed")}</p>{/if}
-    {#if preview}
+    {#if baseline && current}
       <div class="pair">
-        {#each preview as result}
-          <section>
-            <strong>{result.preset?.name ?? t(destinations[result.profile].label)}</strong>
-            <article>{@html result.html}</article>
-            {#each outputQuality(result).changes as change}
-              <small>{t(`compare:${change.key}`, {count:change.count})}</small>
-            {/each}
-            {#each groupDiagnostics(result.diagnostics) as issue}
-              <small>{t(issue.message,{count:issue.count})}</small>
-            {/each}
-          </section>
+        {#each [baseline.output, preview] as result}
+          {#if result}
+            <section>
+              <strong>{result.preset ? current.name : t(destinations[result.profile].label)}</strong>
+              <article>{@html result.html}</article>
+              {#each outputQuality(result).changes as change}
+                <small>{t(`compare:${change.key}`, {count:change.count})}</small>
+              {/each}
+              {#each groupDiagnostics(result.diagnostics) as issue}
+                <small>{t(issue.message,{count:issue.count})}</small>
+              {/each}
+            </section>
+          {:else}<p role="status">{failed?t("app:invalid"):t("app:loading")}</p>{/if}
         {/each}
       </div>
-      {#if preview[0].html===preview[1].html}<p>{t("settings:sameResult")}</p>{/if}
+      {#if preview && baseline.output.html===preview.html}<p>{t("settings:sameResult")}</p>{/if}
     {:else if current}<p role="status">{failed?t("app:invalid"):t("app:loading")}</p>{/if}
     <input hidden type="file" accept=".json,application/json" bind:this={picker} onchange={()=>{
       const file=picker.files?.[0];
