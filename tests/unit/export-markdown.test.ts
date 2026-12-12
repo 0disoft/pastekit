@@ -20,6 +20,17 @@ function roundtrip(source: string) {
 }
 
 describe("Markdown export", () => {
+  test.each(["&copy;", "&amp;", "&#97;", "&#x61;", "&lang=ko"])(
+    "preserves literal %s in a link destination",
+    (suffix) => {
+      const href = "https://example.org/?q=1" + suffix;
+      const link = { ...text("문서"), marks: [{ type: "link", attrs: { href } }] };
+      const { markdown } = exportDocumentToMarkdown({ type: "doc", content: [paragraph(link)] });
+      const restored = parseMarkdownToDocument(markdown);
+      expect(restored.content?.[0].content?.[0].marks?.[0].attrs?.href).toBe(href);
+    },
+  );
+
   test("keeps a literal exclamation mark immediately before a link", () => {
     const result = roundtrip("경고\\![문서](https://example.org/)");
     expect(result.markdown).toContain("경고\\![문서]");

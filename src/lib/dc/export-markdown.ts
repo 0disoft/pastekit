@@ -36,10 +36,12 @@ function rawText(node: JSONContent): string {
   return node.text ?? (node.content ?? []).map(rawText).join("");
 }
 
+const entityStart = /&(?=(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);)/gi;
+
 function escapeText(value: string): string {
   return value
     .replace(/[\\`*_[\]<>|]/g, "\\$&")
-    .replace(/&(?=(?:#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);)/gi, "\\&")
+    .replace(entityStart, "\\&")
     .replace(/(^|\n)([#:~+.=-])/g, "$1\\$2")
     .replace(/(^|\n)(\d+)([.)])(?=\s)/g, "$1$2\\$3")
     .replace(/^(https?|mailto):|^(www)\./i, (prefix) => prefix.replace(/[:.]/, "\\$&"))
@@ -54,7 +56,8 @@ function escapeProseEdges(markdown: string): string {
 }
 
 function markdownLink(label: string, href: string): string {
-  return `[${label}](<${href.replace(/[<>\\\s]/g, encodeURIComponent)}>)`;
+  const destination = href.replace(/[<>\\\s]/g, encodeURIComponent).replace(entityStart, "&amp;");
+  return `[${label}](<${destination}>)`;
 }
 
 function inlineCode(value: string, inTable: boolean): string {
