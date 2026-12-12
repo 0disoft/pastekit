@@ -12,5 +12,6 @@ export function normalizeCodeFilename(value: unknown): string {
     .replace(/[<>]/g, "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 120);
+    .slice(0, 120)
+    .replace(/[\uD800-\uDBFF]$/u, "");
 }
