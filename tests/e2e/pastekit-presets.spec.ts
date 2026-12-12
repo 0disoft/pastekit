@@ -99,3 +99,84 @@ test("uses current code options in worker previews and restores ordinary formatt
   await expect(page.locator("article pre.shiki")).toHaveCount(1);
   await expect(page.locator("article span[aria-hidden=true]")).toHaveCount(0);
 });
+
+declare global {
+  interface Window {
+    recordRich(html: string, text: string): Promise<void>;
+    recordPlain(text: string): Promise<void>;
+  }
+}
+
+test("copies and downloads the applied preset while keeping plain text and TSV independent", async ({
+  page,
+}) => {
+  // Capture only the OS write boundary. Read both native ClipboardItem blobs.
+  const rich: { html: string; text: string }[] = [];
+  const plain: string[] = [];
+  await page.exposeFunction("recordRich", (html: string, text: string) => {
+    rich.push({ html, text });
+  });
+  await page.exposeFunction("recordPlain", (text: string) => {
+    plain.push(text);
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async write(items: ClipboardItem[]) {
+          const html = await items[0].getType("text/html");
+          const text = await items[0].getType("text/plain");
+          await window.recordRich(await html.text(), await text.text());
+        },
+        writeText(text: string) {
+          return window.recordPlain(text);
+        },
+      },
+    });
+  });
+  await page.goto("../");
+  await page
+    .locator("html[lang=en] main.ready textarea")
+    .first()
+    .fill("# Notes\n\n[Guide](https://example.org/)\n\nA|B\n---|---\n=1+2|ok");
+  const article = page.locator("main > .work article");
+  await expect(article.locator("table")).toHaveCount(1);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Output presets").click();
+  const modal = page.getByRole("dialog");
+  await modal.getByLabel("Headings").selectOption("bold");
+  await modal.getByRole("combobox", { name: "Links", exact: true }).selectOption("inline-url");
+  await modal.getByRole("combobox", { name: "Tables", exact: true }).selectOption("tsv");
+  const tsv = "A\tB\n'=1+2\tok";
+  const text = "Notes\n\nGuide (https://example.org/)\n\nA\tB\n=1+2\tok";
+  await expect(modal.locator("article").last().locator("pre")).toHaveJSProperty("textContent", tsv);
+  await button("Apply preset").click();
+  await expect(article.locator("strong")).toHaveText("Notes");
+  await expect(article.locator("pre")).toHaveJSProperty("textContent", tsv);
+  await expect(article.locator("table,a,h1")).toHaveCount(0);
+  await button("Copy rich text").click();
+  await expect.poll(() => rich.length).toBe(1);
+  expect(rich[0].text).toBe(text);
+  expect(rich[0].html).toContain("<strong>Notes</strong>");
+  expect(rich[0].html).toContain("Guide (https://example.org/)");
+  expect(rich[0].html).toContain("<pre>" + tsv + "</pre>");
+  await button("Copy HTML").click();
+  await button("Copy text").click();
+  await button("More tools").click();
+  await button("Copy table (TSV)").click();
+  await expect.poll(() => plain.slice()).toEqual([rich[0].html, text, tsv]);
+  const save = async (name: string) => {
+    const file = page.waitForEvent("download");
+    await button(name).click();
+    return readFile(await (await file).path(), "utf8");
+  };
+  expect(await save("Save HTML")).toContain("<body>" + rich[0].html + "</body>");
+  expect(await save("Save text")).toBe(text);
+  await page.getByLabel("Paste destination").selectOption("universal");
+  await expect(article.locator("table")).toHaveCount(1);
+  await button("Copy rich text").click();
+  await expect.poll(() => rich.length).toBe(2);
+  expect(rich[1].html).toContain("<h1>Notes</h1>");
+  expect(rich[1].html).toContain('<a href="https://example.org/">Guide</a>');
+  expect(rich[1].html).toContain("<table");
+  expect(rich[1].text).toBe(text);
+});
