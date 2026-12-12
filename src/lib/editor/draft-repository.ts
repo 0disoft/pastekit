@@ -487,13 +487,15 @@ export function createDraftRepository(factory: IDBFactory, legacyStorage?: Stora
         return { status: "full", history: sortedHistory(rows) };
       const next: HistoryRow = { draftId: id, id: snapshot.id, snapshot };
       const all = [next, ...rows];
-      const automatic = all
+      const automatic = rows
         .filter((row) => !row.recovery && !isManualDraftSnapshot(row.snapshot))
         .sort((a, b) => b.snapshot.updatedAt.localeCompare(a.snapshot.updatedAt));
-      const removed = new Set(automatic.slice(maxDraftHistoryCount));
+      // Reserve the incoming checkpoint even if the system clock moved backwards.
+      const limit = maxDraftHistoryCount - (isManualDraftSnapshot(snapshot) ? 0 : 1);
+      const removed = new Set(automatic.slice(limit));
       const store = tx.objectStore("history");
       for (const row of removed) store.delete([id, row.id]);
-      if (!removed.has(next)) store.put(next);
+      store.put(next);
       return { status: "saved", history: sortedHistory(all.filter((row) => !removed.has(row))) };
     });
   }

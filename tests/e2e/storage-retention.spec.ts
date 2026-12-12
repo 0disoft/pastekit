@@ -1,3 +1,4 @@
+import { reviewAndReplaceMarkdown } from "../fixtures/markdown-browser";
 import {
   readWorkspaceRaw,
   readActiveDraft,
@@ -153,4 +154,35 @@ test("keeps full manual history intact and refuses naming another automatic reco
   await expect(page.locator('.draft-history-item[data-retention="manual"]')).toHaveCount(30);
   await expect(page.getByRole("button", { name: "보관 초안 29 삭제", exact: true })).toBeVisible();
   await expect(page.locator('.draft-history-item[data-retention="automatic"]')).toHaveCount(1);
+});
+
+test("keeps the pre-replacement checkpoint after clock rollback", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  const draft = await readActiveDraft(page);
+  if (!draft) throw new Error("Missing active draft");
+  await seedDraftHistory(
+    page,
+    Array.from({ length: 10 }, (_, i) => {
+      const timestamp = new Date(Date.UTC(2099, 0, i + 1)).toISOString();
+      return {
+        ...draft,
+        id: `future-${i}`,
+        kind: "automatic",
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        markdownDraft: "Earlier notes",
+      };
+    }),
+  );
+  await openTool(page, "Markdown");
+  await page.getByLabel("Markdown 원문").fill("# Replacement");
+  await reviewAndReplaceMarkdown(page);
+  await expect(page.locator(".article-editor")).toContainText("Replacement");
+  const history = await readDraftHistory(page);
+  expect(history).toHaveLength(10);
+  expect(history.some((item) => item.id === "future-0")).toBe(false);
+  expect(history.find((item) => item.markdownDraft === "# Replacement")?.document).toEqual(
+    draft.document,
+  );
 });
