@@ -493,6 +493,7 @@ function parseStyleDeclaration(part: string): { property: string; value: string 
 }
 
 function styleHasDeclaration(style: string, property: string, value: string): boolean {
+  if (!style.includes(value)) return false;
   const expectedProperty = property.toLowerCase();
 
   return style.split(";").some((part) => {
@@ -537,7 +538,10 @@ function compactInheritedProseStyles(
       const preservesCellStyle = normalizedTagName === "td" || normalizedTagName === "th";
       const isCompactableWrapper = canCompactInheritedProseStyle(normalizedTagName);
 
-      if (styleHasDeclaration(style, "font-family", inheritedFontFamily)) {
+      if (
+        (!preservesCellStyle || keptInheritedFontFamilyCount < 2) &&
+        styleHasDeclaration(style, "font-family", inheritedFontFamily)
+      ) {
         if (!preservesCellStyle && keptInheritedFontFamilyCount >= 2) {
           style = removeStyleDeclaration(style, "font-family", inheritedFontFamily);
         } else if (
@@ -548,7 +552,10 @@ function compactInheritedProseStyles(
         }
       }
 
-      if (styleHasDeclaration(style, "font-size", inheritedFontSize)) {
+      if (
+        (!preservesCellStyle || keptInheritedFontSizeCount < 2) &&
+        styleHasDeclaration(style, "font-size", inheritedFontSize)
+      ) {
         if (!preservesCellStyle && keptInheritedFontSizeCount >= 2) {
           style = removeStyleDeclaration(style, "font-size", inheritedFontSize);
         } else if (keptInheritedFontSizeCount < 2 && (preservesCellStyle || isCompactableWrapper)) {
