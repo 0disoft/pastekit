@@ -60,6 +60,52 @@ function offlineAssetManifest(): Plugin {
           }
           return files;
         }
+        // Follow the actual static import graph, including shared grammar chunks.
+        // Dynamic imports belong to other, independently selectable languages.
+        function resources(suffix: string) {
+          const root = chunks.find((c) =>
+            c.moduleIds.some((id) => id.replaceAll("\\", "/").endsWith(suffix)),
+          );
+          if (!root) throw new Error("Missing offline module: " + suffix);
+          const visited = new Set<string>();
+          const files: string[] = [];
+          function visit(path: string) {
+            if (visited.has(path)) return;
+            visited.add(path);
+            const entry = bundle[path];
+            if (entry?.type !== "chunk") return;
+            if (optional.has(path)) files.push(path);
+            entry.imports.forEach(visit);
+          }
+          visit(root.fileName);
+          return files;
+        }
+        const languages: Record<string, string[]> = {
+          fairyc: resources("/highlighter/grammars/fairyc.ts"),
+          browniec: resources("/highlighter/grammars/browniec.tmLanguage.json"),
+        };
+        for (const chunk of chunks) {
+          for (const id of chunk.moduleIds) {
+            const grammar = /\/@shikijs\/langs\/dist\/([^/]+)\.mjs$/.exec(id.replaceAll("\\", "/"));
+            if (grammar) languages[grammar[1]] = resources(grammar[0]);
+          }
+        }
+        const themes = Object.fromEntries(
+          ["github-light", "github-dark"].map((name) => [
+            name,
+            resources("/@shikijs/themes/dist/" + name + ".mjs"),
+          ]),
+        );
+        const sizes = Object.fromEntries(
+          entries
+            .filter((c) => optional.has(c.fileName))
+            .map((c) => [c.fileName, new TextEncoder().encode(c.code).length]),
+        );
+        this.emitFile({
+          type: "asset",
+          fileName: "offline-code.json",
+          source: JSON.stringify({ languages, themes, sizes }),
+        });
         const worker = chunks.find((chunk) =>
           chunk.moduleIds.some((id) => id.endsWith("/pastekit/conversion-worker.ts")),
         );

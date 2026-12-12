@@ -12,5 +12,17 @@
   "noMatch": "没有匹配项。",
   "auto": "根据文件名判断",
   "fileHint": "选择“根据文件名判断”即可使用扩展名。",
-  "fenceHelp": "可在代码块的起始行设置文件名和高亮行。"
+  "fenceHelp": "可在代码块的起始行设置文件名和高亮行。",
+  "cached": "已就绪",
+  "missing": "待准备",
+  "estimate": "预计下载 · {size}",
+  "savePack": "保存供离线使用",
+  "restorePack": "重新准备",
+  "removePack": "移除",
+  "connect": "请连接网络以下载缺失的文件。",
+  "checking": "正在检查离线文件…",
+  "packFailed": "无法更新离线文件。请检查网络连接和可用存储空间。",
+  "stored": "已保存的组合",
+  "packHelp": "只保存语言和主题文件。移除后，共享文件和自动缓存的文件可能会保留。",
+  "refreshPacks": "重新检查"
 }

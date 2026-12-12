@@ -1,0 +1,100 @@
+import {
+  codeStatus,
+  filesFor,
+  unusedFiles,
+  type CodeManifest,
+  type Pins,
+  type CodeRequest,
+} from "../lib/offline-code";
+
+// Immutable module URLs are content hashed. Keep explicit selections across
+// shell updates, checking each dependency against the active build on read.
+export function codePacks(scope: URL, immutable: Set<string>) {
+  const url = (path: string) => new URL(path, scope).href;
+  const name = "pastekit-code:" + scope.pathname;
+  const index = url("offline-code.json");
+  const selection = url("offline-pins.json");
+  async function install(shell: Cache) {
+    const response = await fetch(index, {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw Error("Code index unavailable");
+    const data: CodeManifest = await response.json();
+    const paths = [...Object.values(data.languages), ...Object.values(data.themes)].flat();
+    if (
+      !paths.length ||
+      paths.some(
+        (path) =>
+          !immutable.has(url(path)) || !path.endsWith(".js") || !Number.isFinite(data.sizes[path]),
+      )
+    )
+      throw Error("Invalid code index");
+    await shell.put(index, Response.json(data));
+    return data;
+  }
+
+  async function handle(shell: Cache, { key, action }: CodeRequest) {
+    const manifest: CodeManifest =
+      (await (await shell.match(index))?.json()) ?? (await install(shell));
+    const store = await caches.open(name);
+    let pins: Pins = (await (await store.match(selection))?.json()) ?? {};
+    if (action !== "list") {
+      if (typeof key !== "string") throw Error("Missing selection");
+      const files = filesFor(manifest, key);
+      if (!files || !["save", "remove"].includes(action)) throw Error("Invalid selection");
+      const next = { ...pins };
+      const added: string[] = [];
+      try {
+        if (action === "save") {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 20000);
+          try {
+            for (const file of files) {
+              const href = url(file);
+              if (!immutable.has(href)) throw Error("Unknown asset");
+              if (await store.match(href, { ignoreVary: true })) continue;
+              const resource =
+                (await shell.match(href, { ignoreVary: true })) ??
+                (await fetch(href, { redirect: "error", signal: controller.signal }));
+              if (!resource.ok || !resource.headers.get("content-type")?.includes("javascript"))
+                throw Error("Missing code asset");
+              await store.put(href, resource);
+              added.push(file);
+            }
+          } finally {
+            clearTimeout(timer);
+          }
+          next[key] = files;
+        } else delete next[key];
+        await store.put(selection, Response.json(next));
+      } catch (error) {
+        await Promise.all(added.map((file) => store.delete(url(file))));
+        throw error;
+      }
+      await Promise.all(
+        unusedFiles(pins, next).map((file) => store.delete(url(file), { ignoreVary: true })),
+      );
+      pins = next;
+    }
+    async function paths(cache: Cache) {
+      const cached = new Set((await cache.keys()).map((request) => request.url));
+      return new Set(Object.keys(manifest.sizes).filter((file) => cached.has(url(file))));
+    }
+    return codeStatus(manifest, pins, await paths(store), await paths(shell));
+  }
+  let queue = Promise.resolve();
+  return {
+    install,
+    match: (request: Request) => caches.match(request, { cacheName: name, ignoreVary: true }),
+    request(shell: () => Promise<Cache>, message: CodeRequest) {
+      const result = queue.then(async () => handle(await shell(), message));
+      queue = result.then(
+        () => {},
+        () => {},
+      );
+      return result;
+    },
+  };
+}

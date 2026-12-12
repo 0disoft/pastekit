@@ -1,3 +1,4 @@
+import { codePacks } from "./code";
 import { version } from "$app/env";
 import { assets, immutable } from "$app/manifest";
 
@@ -8,6 +9,7 @@ const cachePrefix = `dc-code-paste:${scope.pathname}:`;
 const cacheName = cachePrefix + version;
 const appUrl = (path: string) => new URL(path.replace(/^\//, ""), scope).href;
 const immutableUrls = new Set(immutable.map(({ path }) => appUrl(path)));
+const packs = codePacks(scope, immutableUrls);
 const immutablePath = new URL("_app/immutable/", scope).pathname;
 const favicon = assets.find(({ path }) => path === "favicon.svg");
 const shellVersion = `<meta name="dc-app-version" content="${version}"`;
@@ -38,7 +40,11 @@ async function populateCache(cache: Cache, route: Route, shell: Response) {
   const urls = required.filter((url) => !cached.has(url));
   if (favicon && !cached.has(appUrl(favicon.path))) urls.push(appUrl(favicon.path));
   await cache.addAll(urls.map((url) => new Request(url, { cache: "reload", redirect: "error" })));
-  if (!route) await cache.put(appUrl("offline-required.json"), Response.json(required));
+  if (!route) {
+    await cache.put(appUrl("offline-required.json"), Response.json(required));
+    // A missing optional catalog must not block the basic offline editor.
+    await packs.install(cache).catch(() => undefined);
+  }
   await cache.put(appUrl(route), shell);
 }
 
@@ -99,6 +105,8 @@ async function immutableAsset(request: Request) {
   const cached = await cache?.match(request, { ignoreVary: true }).catch(() => undefined);
   if (cached) return cached;
 
+  const prepared = await packs.match(request).catch(() => undefined);
+  if (prepared) return prepared;
   if (!immutableUrls.has(request.url)) {
     const versions = (await caches.keys().catch(() => [])).filter((name) =>
       name.startsWith(cachePrefix),
@@ -156,6 +164,14 @@ async function checkShell(online: boolean) {
 self.addEventListener("install", (event) => event.waitUntil(install()));
 self.addEventListener("activate", (event) => event.waitUntil(activate()));
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "pastekit-code" && event.ports[0]) {
+    event.waitUntil(
+      packs
+        .request(() => caches.open(cacheName), event.data)
+        .catch(() => null)
+        .then((value) => event.ports[0].postMessage(value)),
+    );
+  }
   if (event.data?.type === "check-pastekit" && event.ports[0]) {
     event.waitUntil(
       checkShell(event.data.online === true)

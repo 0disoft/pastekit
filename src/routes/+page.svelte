@@ -33,7 +33,7 @@
   import { locales, preferredLocale } from "#lib/pastekit/locales.ts";
   import type { OutputProfile } from "#lib/converter/index.ts";
   import { destinations, generalProfiles, services, isOutputProfile } from "#lib/converter/destinations.ts";
-  import { checkShell, observeOfflineApp } from "#lib/offline-app.ts";
+  import { watchOffline, type OfflineState } from "#lib/offline-app.ts";
   import { documentBase } from "#lib/converter/links.ts";
   import { CopyController, type CopyKind } from "#lib/pastekit/copy-controller.svelte.ts";
   import { ConversionController } from "#lib/pastekit/conversion-controller.svelte.ts";
@@ -53,24 +53,8 @@
   const session = new InputSession();
   const { source, mode, language, settings, baseUrl, exported, saveError } = $derived(session);
   let comparing = $state<false | "review" | "compare">(false);
-  let offline = $state(false);
-  let activeWorker = $state.raw<ServiceWorker>();
-  let offlineReady = $state<boolean>();
-  let unavailable = $state(false);
-  $effect(() => {
-    if (!activeWorker) {
-      offlineReady = undefined;
-      return;
-    }
-    let current = true;
-    void checkShell(activeWorker, !offline).then((ok) => {
-      if (current) offlineReady = ok;
-    });
-    return () => {
-      current = false;
-    };
-  });
-  let updateReady = $state(false);
+  let status = $state.raw<OfflineState>({ offline: false });
+  let packsOpen = $state(false);
   const key = "pastekit.locale";
   let requestLocale = 0;
   async function choose(locale: string, remember = false) {
@@ -120,25 +104,7 @@
     }
     void Promise.all([choose(preferred), session.restore()]).then(() => (ready = true));
     if (dev) return connectDev(store, { catalogSource });
-    const events = new AbortController();
-    const connection = () => {
-      offline = !navigator.onLine;
-    };
-    connection();
-    for (const type of ["online", "offline"])
-      window.addEventListener(type, connection, { signal: events.signal });
-    const stop = observeOfflineApp(
-      new URL("service-worker.js", location.href),
-      (active, waiting, worker) => {
-        activeWorker = active && worker ? worker : undefined;
-        unavailable = worker === undefined;
-        updateReady = !!waiting;
-      },
-    );
-    return () => {
-      stop();
-      events.abort();
-    };
+    return watchOffline(new URL("service-worker.js", location.href), (next) => (status = next));
   });
   onDestroy(() => {
     conversion.dispose();
@@ -182,7 +148,7 @@
         ),
   );
   $effect(() => {
-    if (!updateReady || !source || exported) return;
+    if (!status.updateReady || !source || exported) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = true;
@@ -507,13 +473,13 @@
     {#if output}<button disabled={pending || copying} onclick={() => (comparing = "compare")}>
         {t("app:compare")}
       </button>{/if}
-    {#if offline}<small aria-live="polite">{t("app:offline")}</small>
-    {:else if offlineReady}<small>{t("app:offlineReady")}</small>{/if}
-    {#if unavailable}<small aria-live="polite">{t("app:cacheBlocked")}</small>
-    {:else if offlineReady === false}<small aria-live="polite">
+    {#if status.offline}<small aria-live="polite">{t("app:offline")}</small>
+    {:else if status.ready}<small>{t("app:offlineReady")}</small>{/if}
+    {#if status.unavailable}<small aria-live="polite">{t("app:cacheBlocked")}</small>
+    {:else if status.ready === false}<small aria-live="polite">
         {t("app:cacheFailed")}
       </small>{/if}
-    {#if offline && offlineReady}
+    {#if status.offline && status.ready}
       <small>{t("app:offlineHelp")}</small>
       {#if !pending && (output?.stats.codeBlocks || (!source && mode === "code"))}
         {#await import("#lib/pastekit/OfflineCode.svelte") then module}
@@ -521,7 +487,15 @@
         {:catch}<small>{t("app:cacheFailed")}</small>{/await}
       {/if}
     {/if}
-    {#if updateReady}
+    {#if status.worker}
+      <button aria-haspopup="dialog" onclick={() => (packsOpen = true)}>{t("app:packs")}</button>
+      {#if packsOpen}
+        {#await feature(import("#lib/pastekit/OfflinePacks.svelte"), "settings") then module}
+          <module.default {status} {language} theme={settings.theme} {t} onclose={() => (packsOpen = false)} />
+        {:catch}<small role="alert">{t("app:cacheFailed")}</small>{/await}
+      {/if}
+    {/if}
+    {#if status.updateReady}
       <small>{t("app:updateReady")}</small>
       {#if source && !exported}
         <small role="alert">{t("app:unsaved")}</small>

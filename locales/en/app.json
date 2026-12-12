@@ -80,5 +80,6 @@
   "monoCode": "Monochrome code",
   "unsaved": "Save your source before closing. Tab recovery ends when the tab closes.",
   "cacheBlocked": "Offline storage unavailable in this browser.",
-  "tools": "More tools"
+  "tools": "More tools",
+  "packs": "Offline languages"
 }

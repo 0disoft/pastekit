@@ -12,5 +12,17 @@
   "noMatch": "No matches.",
   "auto": "From filename",
   "fileHint": "Choose “From filename” in the language menu to use the file extension.",
-  "fenceHelp": "Set filenames and highlighted lines on the opening fence."
+  "fenceHelp": "Set filenames and highlighted lines on the opening fence.",
+  "cached": "Ready",
+  "missing": "Not saved",
+  "estimate": "Estimated download · {size}",
+  "savePack": "Save for offline use",
+  "restorePack": "Prepare again",
+  "removePack": "Remove",
+  "connect": "Connect to the internet to download missing files.",
+  "checking": "Checking offline files…",
+  "packFailed": "Could not update offline files. Check your connection and available storage.",
+  "stored": "Saved combinations",
+  "packHelp": "Only the language and theme files are saved. Shared files and files cached automatically may remain after removal.",
+  "refreshPacks": "Check again"
 }

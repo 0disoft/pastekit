@@ -36,41 +36,70 @@ export function observeOfflineApp(
   return () => stop.abort();
 }
 
-export async function activateOfflineUpdate(worker: ServiceWorker) {
-  if (worker.state === "activated") return;
-  const stop = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const sync = () => {
-        if (worker.state === "activated") resolve();
-        if (worker.state === "redundant") reject(new Error("Update was replaced"));
-      };
-      timer = setTimeout(() => reject(new Error("Update activation timed out")), 15_000);
-      worker.addEventListener("statechange", sync, { signal: stop.signal });
-      sync();
-      if (worker.state === "installed") worker.postMessage("activate-saved-update");
-    });
-  } finally {
-    clearTimeout(timer);
-    stop.abort();
-  }
-}
+export { activateOfflineUpdate } from "./offline-update";
 
-export function checkShell(worker: ServiceWorker, online: boolean) {
-  return new Promise<boolean>((resolve) => {
+export function askWorker<T>(worker: ServiceWorker, message: unknown, timeout = 10000) {
+  return new Promise<T | null>((resolve) => {
     const channel = new MessageChannel();
-    function finish(ok: boolean) {
+    function finish(value: T | null) {
       clearTimeout(timer);
       channel.port1.close();
-      resolve(ok);
+      resolve(value);
     }
-    const timer = setTimeout(() => finish(false), 10000);
-    channel.port1.onmessage = (event) => finish(event.data === true);
+    const timer = setTimeout(() => finish(null), timeout);
+    channel.port1.onmessage = (event) => finish(event.data);
+    channel.port1.onmessageerror = () => finish(null);
     try {
-      worker.postMessage({ type: "check-pastekit", online }, [channel.port2]);
+      worker.postMessage(message, [channel.port2]);
     } catch {
-      finish(false);
+      finish(null);
     }
   });
+}
+
+export async function checkShell(worker: ServiceWorker, online: boolean) {
+  return (await askWorker<boolean>(worker, { type: "check-pastekit", online })) === true;
+}
+
+export type OfflineState = {
+  offline: boolean;
+  worker?: ServiceWorker;
+  ready?: boolean;
+  unavailable?: boolean;
+  updateReady?: boolean;
+};
+
+export function watchOffline(script: URL, notify: (state: OfflineState) => void) {
+  const events = new AbortController();
+  let state: OfflineState = { offline: !navigator.onLine };
+  let generation = 0;
+  function refresh(next: OfflineState) {
+    const id = ++generation;
+    state = next;
+    notify(state);
+    if (next.worker)
+      void checkShell(next.worker, !next.offline).then((ready) => {
+        if (id === generation) notify((state = { ...next, ready }));
+      });
+  }
+  for (const type of ["online", "offline"])
+    window.addEventListener(type, () => refresh({ ...state, offline: !navigator.onLine }), {
+      signal: events.signal,
+    });
+  notify(state);
+  const stop = observeOfflineApp(script, (active, waiting, worker) => {
+    const current = active && worker ? worker : undefined;
+    refresh({
+      offline: !navigator.onLine,
+      worker: current,
+      ready: state.worker === current ? state.ready : undefined,
+      unavailable: worker === undefined,
+      updateReady: !!waiting,
+    });
+  });
+  return () => {
+    generation++;
+    stop();
+    events.abort();
+  };
 }

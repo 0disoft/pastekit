@@ -99,6 +99,13 @@ test(
       timeout: 15000,
     });
     const input = page.locator("main.ready textarea").first();
+    await page.getByRole("button", { name: "Offline languages" }).click();
+    const packs = page.getByRole("dialog");
+    await packs.getByRole("combobox", { name: "Code language" }).selectOption("fairyc");
+    await packs.getByRole("combobox", { name: "Code theme" }).selectOption("github-dark");
+    await packs.getByRole("button", { name: "Save for offline use" }).click();
+    await expect(packs.locator(".row")).toContainText("Fairy C");
+    await packs.getByRole("button", { name: "Close" }).click();
     await input.fill("save this");
     await page.request.post("../__test/service-worker-update");
     await page.evaluate(async () =>
@@ -124,11 +131,114 @@ test(
     await context.addCookies([{ name: "dc-test-offline", value: "true", url: next.url() }]);
     await context.setOffline(true);
     await next.reload();
+    await next.getByRole("button", { name: "Offline languages" }).click();
+    await expect(next.getByRole("dialog").locator(".row")).toContainText(
+      /Fairy C · GitHub Dark.*Ready/,
+    );
+    await next.getByRole("dialog").getByRole("button", { name: "Close" }).click();
     await next.getByLabel("Language", { exact: true }).selectOption("ko");
     await next.getByLabel("원문", { exact: true }).fill("# Updated\n\n" + "Body\n\n".repeat(310));
     await expect(next.locator("article h1")).toHaveText("Updated");
     expect(next.workers()).toHaveLength(1);
     await next.getByText("붙여넣기 결과 확인", { exact: true }).click();
     await expect(next.getByRole("dialog")).toBeVisible();
+  },
+);
+
+test(
+  "prepares unused syntax files, shares themes and checks saved files after eviction",
+  { tag: "@pages-smoke" },
+  async ({ page, context }) => {
+    await page.goto("../");
+    const open = page.getByRole("button", { name: "Offline languages" });
+    const dialog = page.getByRole("dialog");
+    const language = dialog.getByRole("combobox", { name: "Code language" });
+    const save = dialog.getByRole("button", { name: "Save for offline use" });
+    await expect(page.getByText("Available offline", { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    await open.click();
+    await language.selectOption("svelte");
+    await expect(dialog).toContainText(/Estimated download · [1-9]\d* KiB/);
+    await save.click();
+    await expect(dialog.getByText("Saved combinations")).toBeVisible();
+    await language.selectOption("python");
+    await save.click();
+    const rows = dialog.locator(".row");
+    await expect(rows).toHaveCount(2);
+    await rows.filter({ hasText: "Svelte" }).getByRole("button", { name: "Remove" }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Python");
+    const missing = await page.evaluate(async () => {
+      const managed = await caches.open(
+        (await caches.keys()).find((k) => k.startsWith("pastekit-code:"))!,
+      );
+      const index = await (await caches.match(new URL("offline-code.json", location.href)))!.json();
+      const path = (file: string) => new URL(file, location.href).href;
+      const grammar = path(index.languages.python[0]);
+      const removed = await managed.delete(grammar);
+      return {
+        removed,
+        shared: !!(await managed.match(path(index.themes["github-light"][0]))),
+        other: !!(await managed.match(path(index.languages.svelte[0]))),
+      };
+    });
+    expect(missing).toEqual({ removed: true, shared: true, other: false });
+    await dialog.getByRole("button", { name: "Check again" }).click();
+    await expect(rows.first()).toContainText("Not saved");
+    await dialog.getByRole("button", { name: "Prepare again" }).click();
+    await expect(rows.first()).toContainText("Ready");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await context.addCookies([{ name: "dc-test-offline", value: "true", url: page.url() }]);
+    await context.setOffline(true);
+    await page.reload();
+    await open.click();
+    await expect(rows.first()).toContainText("Ready");
+    await language.selectOption("python");
+    await dialog.getByRole("combobox", { name: "Code theme" }).selectOption("github-dark");
+    await expect(save).toBeDisabled();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await page
+      .locator("main.ready textarea")
+      .first()
+      .fill("~~~python\nprint(42)\n~~~\n\n" + "body\n\n".repeat(310));
+    await expect(page.locator("article pre.shiki")).toContainText("print(42)");
+    await open.click();
+    await rows.first().getByRole("button", { name: "Remove" }).click();
+    await expect(rows).toHaveCount(0);
+    await expect(dialog.getByText("Available offline", { exact: true })).toBeVisible();
+  },
+);
+
+test(
+  "rolls back a partially saved pack when the theme cannot be downloaded",
+  { tag: "@pages-smoke" },
+  async ({ page, context, baseURL }) => {
+    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "Requires the offline Pages fixture");
+    await page.goto("../");
+    await expect(page.getByText("Available offline", { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.evaluate(async () => {
+      const index = await (await caches.match(new URL("offline-code.json", location.href)))!.json();
+      await fetch(index.languages.python[0]);
+    });
+    await page.getByRole("button", { name: "Offline languages" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("combobox", { name: "Code language" }).selectOption("python");
+    await expect(dialog.locator("label").first()).toContainText("Ready");
+    await context.addCookies([{ name: "dc-test-offline", value: "true", url: page.url() }]);
+    await dialog.getByRole("button", { name: "Save for offline use" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("Could not update offline files");
+    expect(
+      await page.evaluate(async () => {
+        const store = await caches.open(
+          (await caches.keys()).find((k) => k.startsWith("pastekit-code:"))!,
+        );
+        return (await store.keys()).length;
+      }),
+    ).toBe(0);
+    await expect(dialog.getByText("Available offline", { exact: true })).toBeVisible();
   },
 );
