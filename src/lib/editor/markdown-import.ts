@@ -32,6 +32,7 @@ import {
   resolveMarkdownLanguage,
   type DcLanguageId,
 } from "#lib/highlighter/catalog.ts";
+import { compactCodeLineNumbers } from "#lib/editor/code-line-markers.ts";
 import { highlightedLineIndexes } from "#lib/highlighter/highlight-lines.ts";
 
 type MarkdownImportOptions = {
@@ -96,35 +97,10 @@ function isDecorativeCodeHighlightLine(line: string): boolean {
   return !trimmed || /^(?:[})\];,]+|end)$/i.test(trimmed);
 }
 
-function compactCodeLineNumbers(lineNumbers: readonly number[]): string {
-  if (lineNumbers.length === 0) {
-    return "";
-  }
-
-  const ranges: string[] = [];
-  let start = lineNumbers[0] ?? 0;
-  let previous = start;
-
-  for (const line of lineNumbers.slice(1)) {
-    if (line === previous + 1) {
-      previous = line;
-      continue;
-    }
-
-    ranges.push(start === previous ? String(start) : `${start}-${previous}`);
-    start = line;
-    previous = line;
-  }
-
-  ranges.push(start === previous ? String(start) : `${start}-${previous}`);
-  return ranges.join(",");
-}
-
 export function sanitizeCodeHighlightLines(value: string, codeLines: readonly string[]): string {
   const lineNumbers = [...highlightedLineIndexes(value, codeLines.length)]
     .map((index) => index + 1)
-    .filter((lineNumber) => !isDecorativeCodeHighlightLine(codeLines[lineNumber - 1] ?? ""))
-    .sort((left, right) => left - right);
+    .filter((lineNumber) => !isDecorativeCodeHighlightLine(codeLines[lineNumber - 1] ?? ""));
 
   return compactCodeLineNumbers(lineNumbers);
 }

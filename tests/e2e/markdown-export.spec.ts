@@ -22,9 +22,12 @@ test("downloads the reviewed Markdown and restores the article through the Markd
   );
   const lazyChunks = [
     "src/lib/highlighter/shiki-client.ts",
-    "src/lib/highlighter/grammars/fairyc.tmLanguage.json",
+    "src/lib/highlighter/grammars/fairyc.ts",
     "src/lib/highlighter/grammars/browniec.tmLanguage.json",
-  ].map((entry) => manifest[entry].file);
+  ].map((entry) => {
+    expect(manifest[entry], `Missing lazy entry: ${entry}`).toHaveProperty("file");
+    return manifest[entry].file;
+  });
   const loadedChunks = new Set<string>();
   page.on("request", (request) => {
     for (const file of lazyChunks) {

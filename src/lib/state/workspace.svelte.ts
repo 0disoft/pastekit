@@ -208,6 +208,17 @@ import {
 import { reviewMarkdownImport } from "#lib/editor/markdown-import.ts";
 
 import {
+  compactLineSet,
+  isCodeLineRangeActive,
+  isLineRangeInputInvalid,
+  lineSetFromRange,
+  normalizeCodeLineMarkers,
+  removeLines,
+  toggleLinesInRange,
+  type CodeLineMarker,
+} from "#lib/editor/code-line-markers.ts";
+
+import {
   codeLineRangeContains,
   codeLineRangeLabel,
   selectedCodeLineRangeFromOffsets,
@@ -347,8 +358,6 @@ export function createWorkspaceState() {
   };
 
   type RenameTarget = { kind: "preset"; id: string } | { kind: "draft"; id: string };
-
-  type CodeLineMarker = "highlightLines" | "additionLines" | "deletionLines";
 
   type CodeLineContextMenu = {
     x: number;
@@ -1409,34 +1418,6 @@ export function createWorkspaceState() {
     draftPersistence.clearScheduled();
   }
 
-  function isLineRangeInputInvalid(value: string) {
-    const trimmed = value.trim();
-
-    if (!trimmed) {
-      return false;
-    }
-
-    return trimmed.split(",").some((part) => {
-      const match = /^\s*(\d+)(?:\s*-\s*(\d+))?\s*$/.exec(part);
-
-      if (!match) {
-        return true;
-      }
-
-      const start = Number.parseInt(match[1] ?? "", 10);
-      const end = match[2] ? Number.parseInt(match[2], 10) : start;
-
-      return (
-        !Number.isSafeInteger(start) ||
-        !Number.isSafeInteger(end) ||
-        start < 1 ||
-        end < 1 ||
-        start > maxHighlightLineNumber ||
-        end > maxHighlightLineNumber
-      );
-    });
-  }
-
   function closeTransientPanels() {
     cancelLlmGeneration();
     llmModels.cancel();
@@ -2456,123 +2437,6 @@ export function createWorkspaceState() {
     codeLineHighlights = normalizeHighlightLines(attrs.highlightLines);
     codeAdditionLines = normalizeHighlightLines(attrs.additionLines);
     codeDeletionLines = normalizeHighlightLines(attrs.deletionLines);
-  }
-
-  function lineSetFromRange(value: unknown): Set<number> {
-    const lines = new Set<number>();
-    const normalized = normalizeHighlightLines(value);
-
-    for (const token of normalized.split(",")) {
-      if (!token) {
-        continue;
-      }
-
-      const [startValue, endValue] = token.split("-").map(Number);
-      const start = Number.isFinite(startValue) ? startValue : 0;
-      const end = Number.isFinite(endValue) ? endValue : start;
-
-      for (let line = start; line <= end; line += 1) {
-        if (line > 0) {
-          lines.add(line);
-        }
-      }
-    }
-
-    return lines;
-  }
-
-  function compactLineSet(lines: Set<number>) {
-    const sorted = [...lines].sort((a, b) => a - b);
-    const ranges: string[] = [];
-    let start = sorted[0];
-    let previous = sorted[0];
-
-    for (const line of sorted.slice(1)) {
-      if (line === previous + 1) {
-        previous = line;
-        continue;
-      }
-
-      ranges.push(start === previous ? `${start}` : `${start}-${previous}`);
-      start = line;
-      previous = line;
-    }
-
-    if (start !== undefined && previous !== undefined) {
-      ranges.push(start === previous ? `${start}` : `${start}-${previous}`);
-    }
-
-    return ranges.join(",");
-  }
-
-  function removeLines(target: Set<number>, lines: Set<number>) {
-    for (const line of lines) {
-      target.delete(line);
-    }
-  }
-
-  function normalizeCodeLineMarkers(
-    attrs: Record<CodeLineMarker, unknown>,
-    winner?: CodeLineMarker,
-  ): Record<CodeLineMarker, string> {
-    const highlightLines = lineSetFromRange(attrs.highlightLines);
-    const additionLines = lineSetFromRange(attrs.additionLines);
-    const deletionLines = lineSetFromRange(attrs.deletionLines);
-
-    if (winner === "highlightLines") {
-      removeLines(additionLines, highlightLines);
-      removeLines(deletionLines, highlightLines);
-    } else if (winner === "additionLines") {
-      removeLines(highlightLines, additionLines);
-      removeLines(deletionLines, additionLines);
-    } else if (winner === "deletionLines") {
-      removeLines(highlightLines, deletionLines);
-      removeLines(additionLines, deletionLines);
-    } else {
-      removeLines(additionLines, deletionLines);
-      removeLines(highlightLines, deletionLines);
-      removeLines(highlightLines, additionLines);
-    }
-
-    return {
-      highlightLines: compactLineSet(highlightLines),
-      additionLines: compactLineSet(additionLines),
-      deletionLines: compactLineSet(deletionLines),
-    };
-  }
-
-  function toggleLinesInRange(value: unknown, range: CodeLineRange) {
-    const lines = lineSetFromRange(value);
-    let allLinesActive = true;
-
-    for (let line = range.fromLine; line <= range.toLine; line += 1) {
-      if (!lines.has(line)) {
-        allLinesActive = false;
-        break;
-      }
-    }
-
-    for (let line = range.fromLine; line <= range.toLine; line += 1) {
-      if (allLinesActive) {
-        lines.delete(line);
-      } else {
-        lines.add(line);
-      }
-    }
-
-    return compactLineSet(lines);
-  }
-
-  function isCodeLineRangeActive(value: unknown, range: CodeLineRange) {
-    const lines = lineSetFromRange(value);
-
-    for (let line = range.fromLine; line <= range.toLine; line += 1) {
-      if (!lines.has(line)) {
-        return false;
-      }
-    }
-
-    return true;
   }
 
   function codeLineMarkerLabel(marker: CodeLineMarker) {
