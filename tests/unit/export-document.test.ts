@@ -2079,3 +2079,39 @@ describe("exportDocumentToDcHtml", () => {
     expect(html).toContain("export");
   }, 15_000);
 });
+
+it("omits login-bearing destinations and generated labels from public formats without editing the draft", async () => {
+  const { exportDocumentToPlainText } = await import("../../src/lib/dc/export-plain-text");
+  const { exportDocumentToMarkdown } = await import("../../src/lib/dc/export-markdown");
+  const href = "https://account:private-token@example.org/path";
+  const doc = parseMarkdownToDocument("Read [guide](" + href + ")\n\n[link](" + href + ")");
+  doc.content?.push({
+    type: "paragraph",
+    content: [
+      {
+        type: "text",
+        text: "Evidence",
+        marks: [{ type: "sentenceSource", attrs: { href, label: "Reference" } }],
+      },
+      {
+        type: "text",
+        text: " Contact",
+        marks: [{ type: "link", attrs: { href: "mailto:editor@example.org" } }],
+      },
+    ],
+  });
+  const draft = JSON.stringify(doc);
+  expect(draft).toContain("private-token");
+  const outputs = [
+    await exportDocumentToDcHtml(doc, exportOptions),
+    exportDocumentToPlainText(doc),
+    exportDocumentToMarkdown(doc).markdown,
+  ];
+  for (const body of outputs) {
+    expect(body).not.toMatch(/account|private-token/);
+    expect(body).toContain("guide");
+    expect(body).toContain("Evidence");
+    expect(body).toContain("mailto:editor@example.org");
+  }
+  expect(JSON.stringify(doc)).toBe(draft);
+});

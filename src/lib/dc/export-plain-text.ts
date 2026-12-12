@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import { normalizeEditableLinkHref } from "#lib/editor/link.ts";
-import { relationFreeDocument } from "#lib/editor/relation-free-document.ts";
+import { exportableDocument } from "#lib/dc/export/public-document.ts";
 import {
   normalizeSentenceSource,
   sentenceSourceLabel,
@@ -100,5 +100,5 @@ function blockText(node: JSONContent): string {
 
 /** Public body only: never traverse draft buffers, private metadata, or arbitrary attributes. */
 export function exportDocumentToPlainText(document: JSONContent): string {
-  return blockText(relationFreeDocument(document));
+  return blockText(exportableDocument(document));
 }

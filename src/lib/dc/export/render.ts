@@ -15,7 +15,7 @@ import { defaultSummaryBoxLabel } from "#lib/editor/summary-box.ts";
 import { normalizeTableSpan } from "#lib/editor/data-table.ts";
 import { readingIntentAttributes } from "#lib/editor/reading-intent-format.ts";
 import { readingLayoutMetrics } from "#lib/editor/reading-layout.ts";
-import { relationFreeDocument } from "#lib/editor/relation-free-document.ts";
+import { exportableDocument } from "#lib/dc/export/public-document.ts";
 import {
   normalizeSentenceSource,
   sentenceSourceAttributes,
@@ -2383,7 +2383,7 @@ async function exportDocumentWithBlockCache(
     return "";
   }
 
-  const publicDocument = relationFreeDocument(document);
+  const publicDocument = exportableDocument(document);
   const body =
     cache && publicDocument.type === "doc"
       ? (
@@ -2500,8 +2500,8 @@ export function createDcExportSession() {
       (block) => {
         const cached = currentCache.get(block);
         if (cached?.optionsKey === optionsKey) return cached.result;
-        const pending = renderTopLevelBlock(relationFreeDocument(block), blockOptions).then(
-          (html) => renderedDcBlock(compactWrappedContent(html, blockOptions)),
+        const pending = renderTopLevelBlock(exportableDocument(block), blockOptions).then((html) =>
+          renderedDcBlock(compactWrappedContent(html, blockOptions)),
         );
         const entry: BlockEntry = { optionsKey, result: pending };
         currentCache.set(block, entry);

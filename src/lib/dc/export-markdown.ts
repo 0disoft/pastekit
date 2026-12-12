@@ -8,7 +8,7 @@ import {
   privateDocumentAttributes,
   privateNodeAttributes,
 } from "#lib/editor/private-writing-metadata.ts";
-import { relationFreeDocument } from "#lib/editor/relation-free-document.ts";
+import { exportableDocument } from "#lib/dc/export/public-document.ts";
 import {
   normalizeSentenceSource,
   sentenceSourceLabel,
@@ -525,6 +525,6 @@ export function exportDocumentToMarkdown(
   const losses: Losses = new Set();
   if (containsPrivateWriting(document)) losses.add("privateWriting");
   if (hasMarkdownInput) losses.add("markdownInput");
-  const body = block(relationFreeDocument(document), losses);
+  const body = block(exportableDocument(document), losses);
   return { markdown: body ? `${body}\n` : "", losses: [...losses] };
 }
