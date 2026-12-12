@@ -2,11 +2,11 @@ import type { ConversionDiagnostic } from "../converter/types";
 
 const keys = {
   "image-alt-only": "app:images",
-  "unknown-language": "app:unsupported",
-  "highlight-failed": "app:fallback",
-  "large-code": "app:limitCode",
+  "unknown-language": "compare:unsupported",
+  "highlight-failed": "compare:fallback",
+  "large-code": "compare:limitCode",
   "unresolved-link": "app:unresolved",
-  "wide-table": "app:wide",
+  "wide-table": "compare:wide",
 } as const;
 
 export function groupDiagnostics(issues: ConversionDiagnostic[], byBlock = false) {

@@ -134,5 +134,9 @@
   "batch_indentCode": "保护缩进",
   "state_resolved": "已解决",
   "state_remaining": "仍存在",
-  "state_unknown": "无法判断"
+  "state_unknown": "无法判断",
+  "wide": "有 {count} 个宽表格在窄屏上可能显示不全。",
+  "limitCode": "已对 {count} 个较大的代码块应用基本格式。",
+  "unsupported": "已对 {count} 个语言不受支持的代码块应用基本格式。",
+  "fallback": "有 {count} 个代码块无法高亮，已应用基本格式。"
 }

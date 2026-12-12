@@ -23,7 +23,7 @@
     return availableOutput(await convert("x", "code", language, profile, options));
   }
   const sample = $derived(
-    output ?? probe(language, profile, { theme: settings.theme, filename: settings.filename }),
+    output ?? probe(language, profile, { ...settings }),
   );
 </script>
 
@@ -38,7 +38,7 @@
             d.code === "large-code",
         )
         ? "app:basicCode"
-        : result.html.includes('class="shiki ')
+        : result.preset?.code === "plain" ? "app:plain" : result.html.includes('class="shiki ')
           ? "app:colorCode"
           : "app:monoCode",
     )}

@@ -68,13 +68,14 @@ export function createCodeRenderer(
     const label = name
       ? `<div style="font:600 13px/1.6 monospace;overflow-wrap:anywhere;margin:8px 0 4px">${md.utils.escapeHtml(name)}</div>`
       : "";
+    const display = policy.capabilities.protectIndent ? protectedCode(source, facts) : source;
     if (policy.capabilities.code === "plain") {
       facts.plainCode++;
-      return label + basicCode(source, "white-space:pre-wrap");
+      return label + basicCode(display, "white-space:pre-wrap");
     }
     const plain = () => {
       facts.monoCode++;
-      return policy.capabilities.protectIndent ? protectedCode(source, facts) : source;
+      return display;
     };
     const language = resolveMarkdownLanguage(hint);
     if (!language && hint && !/^(txt|text|plaintext|plain)$/i.test(hint))
@@ -102,7 +103,7 @@ export function createCodeRenderer(
     };
     if (!language || theme === "mono" || policy.capabilities.code === "mono")
       return label + basicCode(plain(), style, format);
-    const key = cache ? JSON.stringify([language, theme, source]) : "";
+    const key = cache ? JSON.stringify([language, theme, display]) : "";
     const cached = cache?.get(key);
 
     try {
@@ -110,7 +111,7 @@ export function createCodeRenderer(
       if (tokens === undefined) {
         const { highlightSnippet } = await import("../../highlighter/snippet");
         signal?.throwIfAborted();
-        tokens = await highlightSnippet(source, language, dark, signal);
+        tokens = await highlightSnippet(display, language, dark, signal);
         signal?.throwIfAborted();
       }
       const html = decorateSnippet(tokens, style, format);

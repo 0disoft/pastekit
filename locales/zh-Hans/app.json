@@ -30,12 +30,8 @@
   "download": "保存 HTML",
   "downloadError": "无法保存文件。请选中内容并手动复制。",
   "images": "已将 {count} 张图片替换为替代文本。",
-  "unsupported": "已对 {count} 个语言不受支持的代码块应用基本格式。",
-  "fallback": "有 {count} 个代码块无法高亮，已应用基本格式。",
-  "wide": "有 {count} 个宽表格在窄屏上可能显示不全。",
   "changes": "转换说明",
   "codeStyle": "代码设置",
-  "limitCode": "已对 {count} 个较大的代码块应用基本格式。",
   "limitDoc": "Markdown 超过 1 MiB，已停止转换。请拆分文档或使用下方按钮获取原文。",
   "open": "打开文件",
   "drop": "打开或拖入一个 UTF-8 Markdown、文本或代码文件（最大 2 MiB）。",
@@ -81,5 +77,6 @@
   "unsaved": "关闭前请保存原文。关闭标签页会清除恢复记录。",
   "cacheBlocked": "此浏览器无法使用离线存储。",
   "tools": "更多工具",
-  "packs": "离线语言"
+  "packs": "离线语言",
+  "presets": "输出预设"
 }

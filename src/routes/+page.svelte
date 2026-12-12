@@ -113,17 +113,21 @@
     store.dispose();
   });
   let dialog = $state<{ kind: CopyKind; blocked: boolean; table?: string }>();
+  let editingPreset = $state(false);
+  let preset = $state.raw<import("#lib/converter/preset.ts").OutputPreset>();
+  const effective = $derived(preset ? {...settings, preset} : settings);
   let profile = $state<OutputProfile>("universal");
   const historyProfiles = recentChoices(
     "pastekit.recentProfiles",
     isOutputProfile,
     2,
   );
-  const hint = $derived(t(destinations[profile].hint));
+  const hint = $derived(preset?.name ?? t(destinations[profile].hint));
   let recentProfiles = $state<OutputProfile[]>([]);
   // Keep keyboard navigation stable until the native picker loses focus.
   let pendingRecent: OutputProfile[] | undefined;
   function chooseProfile(id: OutputProfile) {
+    preset = undefined;
     profile = id;
     pendingRecent = historyProfiles.use(id);
   }
@@ -143,9 +147,7 @@
   const notes = $derived(
     pending
       ? []
-      : groupDiagnostics(output?.diagnostics ?? []).map(({ message, count }) =>
-          t(message, { count }),
-        ),
+      : groupDiagnostics(output?.diagnostics ?? []),
   );
   $effect(() => {
     if (!status.updateReady || !source || exported) return;
@@ -160,13 +162,13 @@
   function openFiles(files: FileList) {
     return session.openFiles(
       files,
-      () => !comparing && !dialog && (!source || window.confirm(t("app:replace"))),
+      () => !editingPreset && !comparing && !dialog && (!source || window.confirm(t("app:replace"))),
     );
   }
   function drag(event: DragEvent) {
     if (!event.dataTransfer?.types.includes("Files")) return;
     event.preventDefault();
-    if (event.type === "drop" && ready && !comparing && !dialog)
+    if (event.type === "drop" && ready && !editingPreset && !comparing && !dialog)
       void openFiles(event.dataTransfer.files);
   }
   $effect(() => {
@@ -191,7 +193,7 @@
     dialog = undefined;
     clipboard.reset();
     if (!source) copies.clear();
-    return conversion.schedule(source, mode, language, profile, settings, baseUrl);
+    return conversion.schedule(source, mode, language, profile, effective, baseUrl);
   });
 
   $effect(() => {
@@ -259,7 +261,7 @@
   />
   {#if hasCode && expanded}
     {#await feature(import("#lib/pastekit/CodeSettings.svelte"), "settings") then module}
-      <module.default {mode} {t} bind:settings={session.settings} />
+      <module.default {mode} {t} {preset} bind:settings={session.settings} />
     {:catch}<p>{t("app:invalid")}</p>{/await}
   {/if}
   {#if session.fileError}<p role="alert">{t("app:fileError")}</p>{/if}
@@ -321,7 +323,7 @@
           class="profile"
           title={hint}
           aria-label={t("app:profile")}
-          value={profile}
+          value={preset ? "custom" : profile}
           onblur={() => {
             if (pendingRecent) recentProfiles = pendingRecent;
           }}
@@ -330,6 +332,7 @@
             if (isOutputProfile(id)) chooseProfile(id);
           }}
         >
+          {#if preset}<option value="custom">{preset.name}</option>{/if}
           {#each groups as group}
             {#if group.ids.length}
               <optgroup label={group.label}>
@@ -391,9 +394,22 @@
     <aside aria-label={t("app:changes")} aria-live="polite">
       <Info size={16} />
       <div>
-        {#each notes as note}<div>{note}</div>{/each}
+        {#await loadMessages(["compare"]) then}
+          {#each notes as note}<div>{t(note.message, { count: note.count })}</div>{/each}
+        {:catch}{t("app:invalid")}{/await}
       </div>
     </aside>
+  {/if}
+  {#if editingPreset}
+    {#await feature(import("#lib/pastekit/Presets.svelte"), "settings", "compare") then module}
+      <module.default {t} {source} {mode} {language} {profile} {settings} {baseUrl} active={preset}
+        onapply={(value) => {
+          preset = value;
+          profile = value.base;
+          editingPreset = false;
+        }}
+        onclose={() => (editingPreset = false)} />
+    {:catch}<p role="alert">{t("app:invalid")}</p>{/await}
   {/if}
   {#if comparing && output}
     {#await feature(import("#lib/pastekit/Compare.svelte"), "compare", "recovery") then module}
@@ -465,6 +481,7 @@
     </div>
   </footer>
   <div class="secondary">
+    <button aria-haspopup="dialog" disabled={copying || !ready} onclick={() => (editingPreset = true)}>{t("app:presets")}</button>
     {#if output && (notes.length || output.fragments?.length || output.rendering?.coloredCode || destinations[profile].group !== "general")}
       <button disabled={pending || copying} onclick={() => (comparing = "review")}>
         {t("app:review")}
@@ -483,7 +500,7 @@
       <small>{t("app:offlineHelp")}</small>
       {#if !pending && (output?.stats.codeBlocks || (!source && mode === "code"))}
         {#await import("#lib/pastekit/OfflineCode.svelte") then module}
-          <module.default {t} {output} {settings} {profile} {language} />
+          <module.default {t} {output} settings={effective} {profile} {language} />
         {:catch}<small>{t("app:cacheFailed")}</small>{/await}
       {/if}
     {/if}
@@ -491,7 +508,7 @@
       <button aria-haspopup="dialog" onclick={() => (packsOpen = true)}>{t("app:packs")}</button>
       {#if packsOpen}
         {#await feature(import("#lib/pastekit/OfflinePacks.svelte"), "settings") then module}
-          <module.default {status} {language} theme={settings.theme} {t} onclose={() => (packsOpen = false)} />
+          <module.default {status} {language} theme={preset?.theme ?? settings.theme} {t} onclose={() => (packsOpen = false)} />
         {:catch}<small role="alert">{t("app:cacheFailed")}</small>{/await}
       {/if}
     {/if}

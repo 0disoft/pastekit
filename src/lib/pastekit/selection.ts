@@ -1,6 +1,7 @@
 import { blockLocations, selectedContent, type BlockLocation } from "./fragments";
 import { policies } from "../converter/profiles";
-import { portableHtml } from "../converter/renderers/html";
+import { presetPolicy } from "../converter/preset";
+import { portableHtml, presetPart } from "../converter/renderers/html";
 import type { ConversionResult, Fragment } from "../converter/types";
 import { documentBase } from "../converter/links";
 import { parseMarkdown } from "../converter/markdown";
@@ -93,13 +94,14 @@ export function selectionRenderer(output: ConversionResult, source: string, base
         const safe: string[] = [];
         const items = tokens.slice(roots[index], roots[index + 1]);
         const plain = renderPlainText(items, safe, links);
-        edits.set(block.id, {
-          html:
-            policies[output.profile].capabilities.links === "inline-url"
-              ? portableHtml(items, links, policies[output.profile])
-              : adjustHtml(output.html.slice(htmlRange!.start, htmlRange!.end), links),
-          text: plain,
-        });
+        const policy = output.preset ? presetPolicy(output.preset) : policies[output.profile];
+        const original = output.html.slice(htmlRange!.start, htmlRange!.end);
+        const inline = policy.capabilities.links === "inline-url";
+        let html = original;
+        if (policy.capabilities.textContainers) html = portableHtml(items, links, policy);
+        else if (inline || policy.capabilities.tables !== "html")
+          html = presetPart(items, policy, links, original);
+        edits.set(block.id, { html: inline ? html : adjustHtml(html, links), text: plain });
         if (block.tableIndex !== undefined) tables.push(safe[0]);
       } else if (block.tableIndex !== undefined) {
         tables.push(output.tables[block.tableIndex]);

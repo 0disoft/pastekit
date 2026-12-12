@@ -134,5 +134,9 @@
   "batch_indentCode": "インデントの保護",
   "state_resolved": "解決",
   "state_remaining": "未解決",
-  "state_unknown": "判定不能"
+  "state_unknown": "判定不能",
+  "wide": "横幅の広い表{count}件が狭い画面で切れる場合があります。",
+  "limitCode": "大きなコード{count}件に基本書式を適用しました。",
+  "unsupported": "未対応の言語のコード{count}件に基本書式を適用しました。",
+  "fallback": "強調表示に失敗したコード{count}件に基本書式を適用しました。"
 }

@@ -5,11 +5,13 @@
   let {
     t,
     mode,
+    preset,
     settings = $bindable(),
-  }: { t: Translate<AppSchema>; mode: Mode; settings: CodeOptions } = $props();
+  }: { t: Translate<AppSchema>; mode: Mode; preset?: CodeOptions["preset"]; settings: CodeOptions } = $props();
 </script>
 
 <div class="options" role="group" aria-label={t("app:codeStyle")}>
+  {#if preset}<strong>{t("app:presets")} · {preset.name}</strong>{:else}
   <label>
     {t("settings:theme")}
     <select bind:value={settings.theme}>
@@ -20,6 +22,7 @@
   </label>
   <label><input type="checkbox" bind:checked={settings.lineNumbers} />{t("settings:numbers")}</label>
   <label><input type="checkbox" bind:checked={settings.showFilename} />{t("settings:showFile")}</label>
+  {/if}
   {#if mode === "code"}
     <label>
       {t("settings:filename")}<input

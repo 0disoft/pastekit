@@ -14,6 +14,7 @@ export type RenderCache = {
 export function renderKey(profile: OutputProfile, options: ConversionOptions) {
   return JSON.stringify([
     profile,
+    options.preset,
     options.theme,
     options.lineNumbers,
     options.showFilename,

@@ -1,3 +1,4 @@
+import { presetPolicy } from "./preset";
 import { renderKey, reusableParagraphs, sameCode, type RenderCache } from "./reuse";
 import { policies, type OutputProfile } from "./profiles";
 export { profiles, type OutputProfile } from "./profiles";
@@ -76,10 +77,26 @@ export function createConverter() {
     options: ConversionOptions = {},
   ): Promise<ConversionReport> {
     options.signal?.throwIfAborted();
+    const { preset } = options;
+    if (preset) {
+      profile = preset.base;
+      options = {
+        ...options,
+        theme: preset.theme,
+        lineNumbers: preset.lineNumbers,
+        showFilename: preset.showFilename,
+      };
+    }
+    const policy = preset ? presetPolicy(preset) : policies[profile];
     const previous = mode === "markdown" && last?.baseUrl === options.baseUrl ? last : undefined;
     last = undefined;
     const sourceBytes = encoder.encode(source).byteLength;
-    const identity = { contractVersion: 1 as const, sourceRevision: ++revision, profile };
+    const identity = {
+      contractVersion: 1 as const,
+      sourceRevision: ++revision,
+      profile,
+      ...(preset ? { preset } : {}),
+    };
     function blocked(code: "large-document" | "conversion-failed"): ConversionReport {
       const diagnostics: ConversionDiagnostic[] = [{ code }];
       const unavailable = { state: "blocked" as const, issues: diagnostics };
@@ -122,7 +139,7 @@ export function createConverter() {
         const matches = prepared.matches;
         prepared.matches = undefined;
         if (prior && previous && last === prepared) {
-          if (matches && policies[profile].capabilities.links !== "inline-url")
+          if (matches && policy.capabilities.links !== "inline-url")
             for (const [n, m] of matches) cache.pieces[n] = prior.pieces[m];
           if (prior.code && sameCode(previous.document, prepared.document)) cache.code = prior.code;
         }
@@ -130,7 +147,7 @@ export function createConverter() {
           prepared.document,
           prepared.parts,
           diagnostics,
-          policies[profile],
+          policy,
           options,
           rendering,
           last === prepared ? cache : undefined,
@@ -140,7 +157,7 @@ export function createConverter() {
       } else {
         const hint =
           language === "auto" ? (languageFromFilename(options.filename ?? "") ?? "") : language;
-        html = await createCodeRenderer(policies[profile], options, diagnostics, rendering)(
+        html = await createCodeRenderer(policy, options, diagnostics, rendering)(
           source,
           hint,
           options.filename,

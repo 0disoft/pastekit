@@ -49,6 +49,7 @@ export function partTransfer(parent: Transfer, payload: PartPayload, manual = fa
     text,
     output: {
       profile,
+      ...(parent.output.preset ? { preset: parent.output.preset } : {}),
       sourceRevision,
       html,
       text,

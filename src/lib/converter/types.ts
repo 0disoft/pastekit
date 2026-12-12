@@ -56,6 +56,7 @@ export interface RenderFacts {
 }
 
 export interface ConversionReport {
+  preset?: import("./preset").OutputPreset;
   rendering?: RenderFacts;
   fragments?: Fragment[];
   contractVersion: 1;
@@ -85,12 +86,13 @@ export function availableOutput(report: ConversionReport): ConversionResult | un
     rendering: report.rendering,
     sourceRevision: report.sourceRevision,
     profile: report.profile,
+    ...(report.preset ? { preset: report.preset } : {}),
   };
 }
 
 export interface ConversionResult extends Pick<
   ConversionReport,
-  "blocks" | "sourceRevision" | "profile" | "fragments" | "rendering"
+  "blocks" | "sourceRevision" | "profile" | "fragments" | "rendering" | "preset"
 > {
   html: string;
   text: string;
@@ -106,6 +108,7 @@ export interface ConversionResult extends Pick<
 
 export type CodeTheme = "github-light" | "github-dark" | "mono";
 export interface CodeOptions {
+  preset?: import("./preset").OutputPreset;
   theme?: CodeTheme;
   lineNumbers?: boolean;
   showFilename?: boolean;

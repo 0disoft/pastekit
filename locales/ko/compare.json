@@ -134,5 +134,9 @@
   "batch_indentCode": "들여쓰기 보호",
   "state_resolved": "해결",
   "state_remaining": "잔여",
-  "state_unknown": "판정 불가"
+  "state_unknown": "판정 불가",
+  "wide": "열이 7개 이상인 표 {count}개가 좁은 화면에서 잘릴 수 있어요.",
+  "limitCode": "용량이 큰 코드 {count}개는 기본 서식으로 표시했어요.",
+  "unsupported": "지원하지 않는 언어의 코드 {count}개에 기본 서식을 적용했어요.",
+  "fallback": "코드 {count}개의 구문 강조를 불러오지 못해 기본 서식을 적용했어요."
 }

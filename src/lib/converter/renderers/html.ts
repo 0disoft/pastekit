@@ -5,6 +5,7 @@ import { createCodeRenderer, fenceOptions } from "./code";
 import { renderFacts } from "./facts";
 import type { ConversionDiagnostic, ConversionOptions, RenderFacts } from "../types";
 
+import { alignColumns } from "./columns";
 import { protectIndent } from "../indent";
 import { policies, type DestinationPolicy } from "../profiles";
 import { linkSuffix, renderPlainText } from "./plain-text";
@@ -86,24 +87,43 @@ function renderPart(
   tokens: Token[],
   mode: DestinationPolicy["capabilities"]["tables"],
   facts: RenderFacts,
+  links?: ReadonlyMap<string, string>,
 ) {
-  if (mode === "html") return renderer.render(tokens, md.options, { facts });
+  if (mode === "html") return renderer.render(tokens, md.options, { facts, links });
   let start = 0,
     html = "";
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i].type !== "table_open") continue;
-    html += renderer.render(tokens.slice(start, i), md.options, { facts });
+    html += renderer.render(tokens.slice(start, i), md.options, { facts, links });
     const from = i;
     while (i < tokens.length && tokens[i].type !== "table_close") i++;
     start = i + 1;
     const tables: string[] = [];
-    const plain = renderPlainText(tokens.slice(from, start), tables, undefined, undefined, facts);
+    const plain = renderPlainText(tokens.slice(from, start), tables, links, undefined, facts);
     if (mode === "tsv") facts.tsvTables++;
     else facts.textTables++;
-    const text = mode === "tsv" ? tables[0] : plain.replaceAll("\t", " | ");
+    const text = mode === "tsv" ? tables[0] : alignColumns(plain.split("\n"));
     html += "<pre>" + md.utils.escapeHtml(text) + "</pre>\n";
   }
-  return html + renderer.render(tokens.slice(start), md.options, { facts });
+  return html + renderer.render(tokens.slice(start), md.options, { facts, links });
+}
+
+// Re-render edited link targets without discarding previously highlighted nested code.
+export function presetPart(
+  tokens: Token[],
+  policy: DestinationPolicy,
+  links: ReadonlyMap<string, string>,
+  original: string,
+) {
+  if (policy.capabilities.textContainers) return portableHtml(tokens, links, policy);
+  const snippets = original.matchAll(
+    /(?:<div style="font:600 [^"]*">[^<]*<\/div>)?<pre [^>]*><code[^>]*>[\s\S]*?<\/code><\/pre>/g,
+  );
+  for (const token of tokens) {
+    if (token.type === "fence" || token.type === "code_block")
+      token.meta = { ...token.meta, html: snippets.next().value?.[0] };
+  }
+  return renderPart(rendererFor(policy), tokens, policy.capabilities.tables, renderFacts(), links);
 }
 
 // Reuse the plain renderer for structure, including nested tables and quotes.

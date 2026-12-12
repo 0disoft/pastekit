@@ -134,5 +134,9 @@
   "batch_indentCode": "Protected indentation",
   "state_resolved": "Resolved",
   "state_remaining": "Remaining",
-  "state_unknown": "Unverified"
+  "state_unknown": "Unverified",
+  "wide": "{count, plural, one {# wide table may be clipped on narrow screens.} other {# wide tables may be clipped on narrow screens.}}",
+  "limitCode": "{count, plural, one {# code block was simplified to keep the preview responsive.} other {# code blocks were simplified to keep the preview responsive.}}",
+  "unsupported": "{count, plural, one {# code block uses an unsupported language.} other {# code blocks use unsupported languages.}} Basic formatting applied.",
+  "fallback": "Syntax highlighting failed for {count, plural, one {# block} other {# blocks}}. Basic formatting applied."
 }

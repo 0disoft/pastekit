@@ -192,7 +192,7 @@
       {:else}<strong>{t("app:preview")}</strong>{/if}
     </label>
     <small>
-      {t(destinations[basis.output.profile].label)} · {t(
+      {basis.output.preset?.name ?? t(destinations[basis.output.profile].label)} · {t(
         basis.kind === "table" ? "app:copyTable" : (`app:${basis.kind}` as const),
       )}
     </small>
