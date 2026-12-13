@@ -846,6 +846,7 @@
     .actions button {
       min-height: 44px;
       min-width: 0;
+      white-space: normal;
       overflow-wrap: anywhere;
       justify-content: center;
     }
