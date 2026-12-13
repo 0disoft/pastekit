@@ -203,8 +203,8 @@ function sum(a, b) {
 
 Bun으로 `bun install --frozen-lockfile` 후 `bun run dev`를 실행합니다. `bun run build`로 정적 사이트를 생성합니다. GitHub Pages 경로는 기존과 동일하게 `BASE_PATH=/dc-code-paste`를 지정합니다.
 
-- 새 화면은 브라우저 언어 순서에 따라 한국어, 영어, 일본어, 중국어 간체 중 하나로 시작합니다. 일치하는 언어가 없으면 영어를 사용합니다. 직접 선택한 언어는 이 브라우저에 저장합니다.
-- Saylo 번역은 `locales/{en,ko,ja,zh-Hans}/`의 `app.json`, `settings.json`, `compare.json`, `recovery.json`에서 관리합니다. 키를 변경하면 `bun run i18n:types`로 타입을 갱신합니다.
+- 새 화면은 브라우저 언어 순서에 따라 한국어, 영어, 일본어, 중국어 간체, 스페인어, 프랑스어, 힌디어, 베트남어, 러시아어, 인도네시아어, 말레이어, 태국어 중 하나로 시작합니다. 선호 언어 목록에 지원 언어가 없으면 브라우저 기본 언어를 확인하고, 그 언어도 지원하지 않으면 영어로 표시합니다. 직접 선택한 언어는 이 브라우저에 저장해 다음 방문부터 우선 적용합니다.
+- Saylo 번역은 `locales/{en,ko,ja,zh-Hans,es,fr,hi,vi,ru,id,ms,th}/`의 `app.json`, `settings.json`, `compare.json`, `recovery.json`에서 관리합니다. 키를 변경하면 `bun run i18n:types`로 타입을 갱신합니다.
 - `bun run check`, `bun run lint`, `bun run test --run`으로 검증합니다.
 - `bun run test:e2e pastekit.spec.ts --project=chromium`으로 새 화면과 실제 클립보드를 확인합니다. 기존 편집기 테스트의 기준 경로는 `/legacy/`입니다.
 

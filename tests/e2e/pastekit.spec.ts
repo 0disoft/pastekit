@@ -1,6 +1,41 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
+test.describe("automatic language on arrival", () => {
+  test.use({ locale: "es-MX" });
+
+  test(
+    "uses the browser locale until a visitor chooses a language",
+    { tag: "@pages-smoke" },
+    async ({ page }) => {
+      await page.goto("../");
+      const menu = page.locator("main.ready header select");
+      await expect(menu).toHaveValue("es");
+      await expect(page.locator("html")).toHaveAttribute("lang", "es");
+      await expect(page.locator("main > h1")).toHaveText("Copia Markdown y código con formato");
+      expect(await page.evaluate(() => localStorage.getItem("pastekit.locale"))).toBeNull();
+      await menu.selectOption("fr");
+      await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+      await page.reload();
+      await expect(menu).toHaveValue("fr");
+      await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    },
+  );
+
+  test(
+    "falls back to navigator.language when the preference list is empty",
+    { tag: "@pages-smoke" },
+    async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "languages", { value: [] });
+      });
+      await page.goto("../");
+      await expect(page.locator("main.ready header select")).toHaveValue("es");
+      await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    },
+  );
+});
+
 test(
   "switches language without losing source and opens the old editor",
   { tag: "@pages-smoke" },

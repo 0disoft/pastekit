@@ -1,9 +1,54 @@
+import { encodeCatalog } from "@0disoft/saylo-core";
 import saylo from "@0disoft/saylo-vite";
 import { sveltekit } from "@sveltejs/kit/vite";
 import adapter from "@sveltejs/adapter-static";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+
+// Saylo normally budgets a decoder per catalog. Here the English bootstrap
+// and all lazy app catalogs share one decoder, even on the first language switch.
+function compactAppCatalogs(): Plugin {
+  return {
+    name: "pastekit-compact-app",
+    apply: "build",
+    applyToEnvironment: (environment) => environment.name === "client",
+    transform(code, id) {
+      if (id !== "\0virtual:saylo/lazy" && !id.match(/^\0virtual:saylo\/catalog\/[^/]+\/app$/))
+        return;
+      for (const statement of this.parse(code).body) {
+        const item =
+          statement.type === "ExportDefaultDeclaration"
+            ? statement.declaration
+            : statement.type === "ExportNamedDeclaration" &&
+                statement.declaration?.type === "VariableDeclaration"
+              ? statement.declaration.declarations[0].init
+              : undefined;
+        const outcome = item?.type === "ArrayExpression" ? item.elements[0] : item;
+        if (outcome?.type !== "ObjectExpression") continue;
+        for (const prop of outcome.properties) {
+          if (
+            prop.type !== "Property" ||
+            prop.key.type !== "Identifier" ||
+            prop.key.name !== "catalog" ||
+            prop.value.type !== "ObjectExpression"
+          )
+            continue;
+          const { start, end } = prop.value;
+          const packed = encodeCatalog(JSON.parse(code.slice(start, end)));
+          return (
+            'import { decodeCatalog } from "@0disoft/saylo-core/runtime";\n' +
+            code.slice(0, start) +
+            "decodeCatalog(" +
+            JSON.stringify(packed) +
+            ")" +
+            code.slice(end)
+          );
+        }
+      }
+    },
+  };
+}
 
 const workerChunks = new Set<string>();
 function offlineAssetManifest(): Plugin {
@@ -180,6 +225,7 @@ export default defineConfig(({ command, isPreview }) => ({
           | `/${string}`,
       },
     }),
+    compactAppCatalogs(),
     offlineAssetManifest(),
   ],
   build: {

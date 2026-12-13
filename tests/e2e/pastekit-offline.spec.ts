@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
+import { locales } from "../../src/lib/pastekit/locales";
 
 test.use({ serviceWorkers: "allow" });
 test(
@@ -331,5 +333,44 @@ test(
     const after = await files();
     expect(after).toEqual(expect.arrayContaining(paths.keep));
     for (const file of paths.remove) expect(after).not.toContain(file);
+  },
+);
+
+test(
+  "switches all PasteKit languages offline and remembers the selection",
+  { tag: "@pages-smoke" },
+  async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto("../");
+    await expect(page.getByText("Available offline", { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await context.addCookies([{ name: "dc-test-offline", value: "true", url: page.url() }]);
+    await context.setOffline(true);
+    const menu = page.locator("header select");
+    await expect(menu.locator("option")).toHaveCount(12);
+    const input = page.locator("main textarea").first();
+    await input.fill("**PasteKit**");
+    await expect(page.locator("article strong")).toHaveText("PasteKit");
+    for (const lang of Object.keys(locales)) {
+      const app = JSON.parse(await readFile("locales/" + lang + "/app.json", "utf8"));
+      await menu.selectOption(lang);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator("main > h1")).toHaveText(app.title);
+      await expect(page.locator("footer .primary")).toHaveText(app.rich);
+      await expect(input).toHaveValue("**PasteKit**");
+      expect(
+        await page
+          .locator("header, footer .actions")
+          .evaluateAll((elements) => elements.every((el) => el.scrollWidth <= el.clientWidth)),
+        lang,
+      ).toBe(true);
+    }
+    await menu.selectOption("th");
+    await expect(page.locator("html")).toHaveAttribute("lang", "th");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "th");
+    await expect(menu).toHaveValue("th");
   },
 );

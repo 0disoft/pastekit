@@ -42,11 +42,27 @@ it("rejects binary, oversized, empty, unsupported and non-UTF-8 files", async ()
   ])
     await expect(readInput(file)).rejects.toThrow(/file|text|encoded|encoding|utf-8/i);
 });
+it("uses the browser default only after checking the ordered language list", () => {
+  expect(preferredLocale(["de-DE", "es-MX", "fr-CA"], "ko-KR")).toBe("es");
+  expect(preferredLocale(["de-DE"], "hi-IN")).toBe("hi");
+  expect(preferredLocale([], "vi_VN")).toBe("vi");
+  expect(preferredLocale(undefined, "ms-MY")).toBe("ms");
+  expect(preferredLocale([], "de-DE")).toBe("en");
+});
+
 it("matches regional language preferences and has complete catalogs", () => {
-  expect(preferredLocale(["fr", "ja-JP"])).toBe("ja");
+  expect(preferredLocale(["de", "ja-JP"])).toBe("ja");
   expect(preferredLocale(["zh-CN"])).toBe("zh-Hans");
   expect(preferredLocale(["zh-Hant", "ko-KR"])).toBe("ko");
-  expect(preferredLocale(["fr"])).toBe("en");
+  expect(preferredLocale(["de"])).toBe("en");
+  expect(preferredLocale(["zh"])).toBe("zh-Hans");
+  expect(preferredLocale(["fr-CA", "ja-JP"])).toBe("fr");
+  expect(Object.keys(locales)).toHaveLength(12);
+  for (const tag of ["es-MX", "fr-FR", "hi-IN", "vi-VN", "ru-RU", "id-ID", "ms-MY", "th-TH"]) {
+    const code = tag.slice(0, 2);
+    expect(preferredLocale(["de", tag.toUpperCase(), "en"])).toBe(code);
+    expect(locales).toHaveProperty(code);
+  }
   for (const namespace of ["app", "compare", "settings", "recovery"]) {
     const keys = (locale: string) =>
       Object.keys(

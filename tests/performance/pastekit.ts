@@ -22,6 +22,14 @@ try {
       "ko-KR": "ko",
       "ja-JP": "ja",
       "zh-CN": "zh-Hans",
+      "es-MX": "es",
+      "fr-FR": "fr",
+      "hi-IN": "hi",
+      "vi-VN": "vi",
+      "ru-RU": "ru",
+      "id-ID": "id",
+      "ms-MY": "ms",
+      "th-TH": "th",
       "en-US": "en",
     })) {
       const page = await browser.newPage({ locale, serviceWorkers: "block" });

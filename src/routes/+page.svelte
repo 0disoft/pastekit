@@ -95,10 +95,10 @@
   }
   onMount(() => {
     recentProfiles = historyProfiles.read();
-    let preferred = preferredLocale(navigator.languages);
+    let preferred = preferredLocale(navigator.languages, navigator.language);
     try {
       const saved = localStorage.getItem(key);
-      if (saved && Object.hasOwn(locales, saved)) preferred = preferredLocale([saved]);
+      if (saved && (saved === "zh" || Object.hasOwn(locales, saved))) preferred = preferredLocale([saved]);
     } catch {
       /* Storage is optional. */
     }
@@ -240,7 +240,7 @@
           void choose(select.value, true).then(() => (select.value = store.getSnapshot().locale));
         }}
       >
-        {#each Object.entries(locales) as [value, name]}<option {value}>{name}</option>{/each}
+        {#each Object.entries(locales) as [value, name]}<option {value} lang={value}>{name}</option>{/each}
       </select>
     </label>
   </header>
@@ -590,6 +590,10 @@
     margin: 34px 0 8px;
     overflow-wrap: anywhere;
   }
+  h1:lang(hi),
+  h1:lang(th) {
+    letter-spacing: normal;
+  }
   h1:lang(ko) {
     word-break: keep-all;
   }
@@ -805,6 +809,17 @@
       height: 29dvh;
       min-height: 170px;
       padding: 16px;
+    }
+    header label {
+      min-width: 0;
+    }
+    header select {
+      font-size: 13px;
+    }
+    .example {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding: 2px 4px;
     }
     header {
       height: 56px;
