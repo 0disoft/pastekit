@@ -1,6 +1,6 @@
 import { generalProfiles } from "./destinations";
 import { policies, type Capabilities, type DestinationPolicy } from "./profiles";
-import type { CodeOptions } from "./types";
+import type { CodeOptions, ConversionResult } from "./types";
 
 export interface OutputPreset extends Omit<Capabilities, "textContainers" | "protectIndent"> {
   version: 1;
@@ -72,6 +72,13 @@ export function parsePreset(value: unknown): OutputPreset | undefined {
     Object.keys(preset).every((key) => Object.hasOwn(p, key))
   )
     return preset;
+}
+
+export function outputPolicy({
+  profile,
+  preset,
+}: Pick<ConversionResult, "profile" | "preset">): DestinationPolicy {
+  return preset ? presetPolicy(preset) : policies[profile];
 }
 
 export function presetPolicy(p: OutputPreset): DestinationPolicy {

@@ -109,13 +109,15 @@ function renderPart(
 }
 
 // Re-render edited link targets without discarding previously highlighted nested code.
-export function presetPart(
+export function renderSelectionPart(
   tokens: Token[],
   policy: DestinationPolicy,
   links: ReadonlyMap<string, string>,
   original: string,
 ) {
-  if (policy.capabilities.textContainers) return portableHtml(tokens, links, policy);
+  const { textContainers, links: linkMode, tables } = policy.capabilities;
+  if (textContainers) return portableHtml(tokens, links, policy);
+  if (linkMode === "anchor" && tables === "html") return original;
   const snippets = original.matchAll(
     /(?:<div style="font:600 [^"]*">[^<]*<\/div>)?<pre [^>]*><code[^>]*>[\s\S]*?<\/code><\/pre>/g,
   );
@@ -123,7 +125,7 @@ export function presetPart(
     if (token.type === "fence" || token.type === "code_block")
       token.meta = { ...token.meta, html: snippets.next().value?.[0] };
   }
-  return renderPart(rendererFor(policy), tokens, policy.capabilities.tables, renderFacts(), links);
+  return renderPart(rendererFor(policy), tokens, tables, renderFacts(), links);
 }
 
 // Reuse the plain renderer for structure, including nested tables and quotes.

@@ -8,16 +8,14 @@ import {
 } from "./service-results";
 import { services } from "../converter/destinations";
 
-import { presetPolicy } from "../converter/preset";
-import { policies, type DestinationPolicy } from "../converter/profiles";
+import { outputPolicy } from "../converter/preset";
+import type { DestinationPolicy } from "../converter/profiles";
 import type { ConversionResult } from "../converter/types";
 
 // Older v1 reports and explicit policy simulations may have no matching renderer facts.
 export function outputQuality(
   output: ConversionResult,
-  policy: DestinationPolicy = output.preset
-    ? presetPolicy(output.preset)
-    : policies[output.profile],
+  policy: DestinationPolicy = outputPolicy(output),
 ) {
   const { tables, code, links, headings, protectIndent, textContainers } = policy.capabilities;
   const facts = policy.id === output.profile ? output.rendering : undefined;

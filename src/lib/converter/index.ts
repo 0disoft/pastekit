@@ -1,6 +1,6 @@
-import { presetPolicy } from "./preset";
+import { outputPolicy } from "./preset";
 import { renderKey, reusableParagraphs, sameCode, type RenderCache } from "./reuse";
-import { policies, type OutputProfile } from "./profiles";
+import type { OutputProfile } from "./profiles";
 export { profiles, type OutputProfile } from "./profiles";
 import { parseMarkdown } from "./markdown";
 import { createCodeRenderer } from "./renderers/code";
@@ -79,7 +79,6 @@ export function createConverter() {
     options.signal?.throwIfAborted();
     const { preset } = options;
     if (preset) {
-      profile = preset.base;
       options = {
         ...options,
         theme: preset.theme,
@@ -87,7 +86,8 @@ export function createConverter() {
         showFilename: preset.showFilename,
       };
     }
-    const policy = preset ? presetPolicy(preset) : policies[profile];
+    const policy = outputPolicy({ profile, preset });
+    profile = policy.id;
     const previous = mode === "markdown" && last?.baseUrl === options.baseUrl ? last : undefined;
     last = undefined;
     const sourceBytes = encoder.encode(source).byteLength;

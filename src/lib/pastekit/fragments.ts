@@ -1,5 +1,5 @@
 import type { ConversionResult, Fragment, SourceBlock } from "../converter/types";
-import { policies } from "../converter/profiles";
+import { outputPolicy } from "../converter/preset";
 
 export function selectedContent(
   output: ConversionResult,
@@ -13,7 +13,7 @@ export function selectedContent(
     .map(({ blockId, start, end }) => edits?.get(blockId)?.html ?? output.html.slice(start, end))
     .join("");
   return {
-    html: '<div style="' + policies[output.profile].presentation.body + '">' + body + "</div>",
+    html: '<div style="' + outputPolicy(output).presentation.body + '">' + body + "</div>",
     text: parts.map((part) => edits?.get(part.blockId)?.text ?? part.text).join("\n\n"),
   };
 }
