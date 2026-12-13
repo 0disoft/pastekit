@@ -43,7 +43,7 @@ test(
     await expect(page.locator("article pre.shiki").first()).toContainText("const a");
     await expect(page.locator("article pre").last()).toContainText("print(42)");
     // Only the Pages fixture can force service-worker fetches offline on every engine.
-    if (baseURL?.endsWith("/dc-code-paste/legacy/")) {
+    if (baseURL?.endsWith("/pastekit/legacy/")) {
       await expect(page.getByRole("complementary")).toContainText("Syntax highlighting failed");
       await expect(page.getByText("Basic formatting for some code", { exact: true })).toBeVisible();
     }
@@ -95,7 +95,7 @@ test(
   "protects unsaved source while an update waits and reloads worker and translations",
   { tag: "@pages-smoke" },
   async ({ page, baseURL, context }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "Requires Pages update fixture");
+    test.skip(!baseURL?.endsWith("/pastekit/legacy/"), "Requires Pages update fixture");
     await page.goto("../");
     await expect(page.getByText("Available offline", { exact: true })).toBeVisible({
       timeout: 15000,
@@ -216,7 +216,7 @@ test(
   "rolls back a partially saved pack when the theme cannot be downloaded",
   { tag: "@pages-smoke" },
   async ({ page, context, baseURL }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "Requires the offline Pages fixture");
+    test.skip(!baseURL?.endsWith("/pastekit/legacy/"), "Requires the offline Pages fixture");
     await page.goto("../");
     await expect(page.getByText("Available offline", { exact: true })).toBeVisible({
       timeout: 15000,
@@ -249,7 +249,7 @@ test(
   "releases a stalled shell repair before the next online check",
   { tag: "@pages-smoke" },
   async ({ page, context, baseURL }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "Requires the offline Pages fixture");
+    test.skip(!baseURL?.endsWith("/pastekit/legacy/"), "Requires the offline Pages fixture");
     await page.goto("../");
     await expect(page.getByText("Available offline", { exact: true })).toBeVisible({
       timeout: 15000,

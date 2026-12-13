@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 import config from "./playwright.config.ts";
 
 const port = 4174;
-const baseURL = `http://127.0.0.1:${port}/dc-code-paste/`;
+const baseURL = `http://127.0.0.1:${port}/pastekit/`;
 
 export default defineConfig({
   ...config,

@@ -29,8 +29,8 @@
 Pages와 같은 기본 경로로 빌드한 뒤 검사한다.
 
 ```sh
-BASE_PATH=/dc-code-paste bun run build
+BASE_PATH=/pastekit bun run build
 bun run test:pages
 ```
 
-PowerShell에서는 먼저 `$env:BASE_PATH = "/dc-code-paste"`를 설정하고 같은 두 Bun 명령을 실행한다. 검사는 `build/` 파일을 `/dc-code-paste/`에서 직접 제공하고, Chromium·Firefox·WebKit에서 실제 캡처를 앱의 비교 화면에 넣는다. 클립보드 차단과 PNG 다운로드도 함께 검사한다. 실패 시 첫 실행의 추적 자료가 Pages 워크플로의 `pages-browser-diagnostics`에 남는다.
+PowerShell에서는 먼저 `$env:BASE_PATH = "/pastekit"`를 설정하고 같은 두 Bun 명령을 실행한다. 검사는 `build/` 파일을 `/pastekit/`에서 직접 제공하고, Chromium·Firefox·WebKit에서 실제 캡처를 앱의 비교 화면에 넣는다. 클립보드 차단과 PNG 다운로드도 함께 검사한다. 실패 시 첫 실행의 추적 자료가 Pages 워크플로의 `pages-browser-diagnostics`에 남는다.

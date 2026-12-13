@@ -25,7 +25,7 @@
 - `bun run test:pastekit`으로 변환과 클립보드 단위 테스트를 별도 실행한다. 공통 입력 41개를 프로필 3개에 적용한다. 이 입력들의 전체 HTML 용량 상한은 범용 8,000B, 이메일 11,700B, 문서 9,500B이다.
 - `(cd tests/compat && bun install --ignore-scripts --frozen-lockfile)` 후 `bun run test:compat`으로 편집기별 기준을 비교한다.
 - `bun run test:e2e pastekit.spec.ts pastekit-offline.spec.ts`로 Chromium, Firefox, WebKit을 검사한다. 실제 클립보드 권한을 부여하는 시나리오는 Chromium 전용이다. 복사 차단과 수동 복구는 세 엔진에서 확인한다.
-- `BASE_PATH=/dc-code-paste bun run build` 후 `bun run test:pages`를 실행한다. Pages 테스트 서버는 오프라인 시 서비스 워커 요청까지 차단해 새 문법을 받지 못한 경우를 확인한다.
+- `BASE_PATH=/pastekit bun run build` 후 `bun run test:pages`를 실행한다. Pages 테스트 서버는 오프라인 시 서비스 워커 요청까지 차단해 새 문법을 받지 못한 경우를 확인한다.
 - 루트 경로로 `bun run build` 후 `bun run preview --host 127.0.0.1`을 실행하고 별도 터미널에서 `bun run bench:pastekit http://127.0.0.1:4173/ --check`로 성능을 검사한다. [측정 방식](pastekit-0.20.md)은 동일하다. CI에서는 초기 JS 300KiB, 입력 준비 1초, 첫 코드 변환 1.5초, 반복 입력 30블록 80ms 및 1,000블록 120ms를 상한으로 둔다.
 
 ### 로컬 실측

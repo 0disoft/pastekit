@@ -199,7 +199,7 @@ describe("llm-generation", () => {
         model: "openai/gpt-4.1-mini",
         userPrompt: "테스트 글",
         authoringPrompt: "가이드",
-        siteUrl: "https://0disoft.github.io/dc-code-paste/",
+        siteUrl: "https://0disoft.github.io/pastekit/",
         appTitle: "dc-code-paste",
       },
       fetcher,
@@ -217,7 +217,7 @@ describe("llm-generation", () => {
         method: "POST",
         headers: expect.objectContaining({
           Authorization: "Bearer sk-or-v1-test",
-          "HTTP-Referer": "https://0disoft.github.io/dc-code-paste/",
+          "HTTP-Referer": "https://0disoft.github.io/pastekit/",
           "X-Title": "dc-code-paste",
         }),
       }),

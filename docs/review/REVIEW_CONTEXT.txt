@@ -69,7 +69,7 @@ bun run lint
 bun run format:check
 bun run test --run
 bun run test:e2e
-GitHub Pages 빌드: BASE_PATH=/dc-code-paste bun run build
+GitHub Pages 빌드: BASE_PATH=/pastekit bun run build
 마지막 줄의 환경 변수 문법은 POSIX 셸 기준이다. PowerShell에서는
-$env:BASE_PATH = '/dc-code-paste' 설정 후 bun run build를 실행한다.
+$env:BASE_PATH = '/pastekit' 설정 후 bun run build를 실행한다.
 실행 환경이 없다면 실행 불가를 밝히고 정적 검토를 진행한다.

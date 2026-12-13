@@ -251,7 +251,7 @@ describe("exportDocumentToDcHtml", () => {
 
     expect(html).toContain("본문 내용");
     expect(html).not.toContain("Created with dc-code-paste");
-    expect(html).not.toContain('href="https://0disoft.github.io/dc-code-paste/"');
+    expect(html).not.toContain('href="https://0disoft.github.io/pastekit/"');
   });
 
   it("keeps underline and strike alongside bold and link marks", async () => {
@@ -430,7 +430,7 @@ describe("exportDocumentToDcHtml", () => {
     const footerStart = html.indexOf("Created with dc-code-paste");
 
     expect(footerStart).toBeGreaterThan(html.indexOf("본문 내용"));
-    expect(html).toContain('href="https://0disoft.github.io/dc-code-paste/"');
+    expect(html).toContain('href="https://0disoft.github.io/pastekit/"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('align="right"');
@@ -1089,7 +1089,7 @@ describe("exportDocumentToDcHtml", () => {
           content: [
             {
               type: "ctaButton",
-              attrs: { href: "https://github.com/0disoft/dc-code-paste" },
+              attrs: { href: "https://github.com/0disoft/pastekit" },
               content: [{ type: "text", text: "GitHub" }],
             },
             {
@@ -1127,7 +1127,7 @@ describe("exportDocumentToDcHtml", () => {
     expect(html).toContain("원문");
     expect(html).toContain("다운로드");
     expect(html).toContain("실행하기");
-    expect(html).toContain('href="https://github.com/0disoft/dc-code-paste"');
+    expect(html).toContain('href="https://github.com/0disoft/pastekit"');
     expect(html).toContain('href="https://example.com/download"');
     expect(html).toContain("<tr><td");
     expect(html).toContain("border-spacing:0 8px");
@@ -1151,7 +1151,7 @@ describe("exportDocumentToDcHtml", () => {
             },
             {
               type: "referenceItem",
-              attrs: { href: "https://github.com/0disoft/dc-code-paste" },
+              attrs: { href: "https://github.com/0disoft/pastekit" },
               content: [{ type: "text", text: "구현 저장소" }],
             },
           ],
@@ -1173,7 +1173,7 @@ describe("exportDocumentToDcHtml", () => {
     expect(html).toContain("가이드 원문");
     expect(html).toContain("구현 저장소");
     expect(html).toContain('href="https://example.com/guide"');
-    expect(html).toContain('href="https://github.com/0disoft/dc-code-paste"');
+    expect(html).toContain('href="https://github.com/0disoft/pastekit"');
     expect(html).toContain("display:inline-block;margin:0");
     expect(html).toContain("display:inline-table;border-collapse:collapse;vertical-align:middle");
     expect(html).toContain("padding:0;background-color:#2478ce");

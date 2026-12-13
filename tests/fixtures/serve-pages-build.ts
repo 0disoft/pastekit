@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 
 const build = resolve("build");
-const prefix = "/dc-code-paste/";
+const prefix = "/pastekit/";
 let serviceWorkerRevision = 0;
 const contentTypes: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",

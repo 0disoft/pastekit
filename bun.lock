@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "dc-code-paste",
+      "name": "pastekit",
       "dependencies": {
         "@0disoft/saylo-core": "1.59.0",
         "@0disoft/saylo-svelte": "1.59.0",

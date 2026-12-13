@@ -2,7 +2,7 @@
 
 DCInside 글쓰기 화면에 붙여넣을 리치 텍스트 HTML을 만드는 정적 웹 도구.
 
-**→ https://0disoft.github.io/dc-code-paste/legacy/**
+**→ https://0disoft.github.io/pastekit/legacy/**
 
 ---
 
@@ -140,7 +140,7 @@ bun run lint           # Oxlint
 bun run format:check   # Oxfmt
 bun run test           # Vitest 단위 테스트
 bun run test:e2e       # Playwright E2E 테스트
-bun run test:pages     # /dc-code-paste/ 경로로 빌드한 산출물 검사
+bun run test:pages     # /pastekit/ 경로로 빌드한 산출물 검사
 bun run build          # 정적 빌드
 ```
 

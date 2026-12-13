@@ -6,7 +6,7 @@ describe("createReferenceListFromText", () => {
     const document = createReferenceListFromText(
       [
         "[공식 문서](https://example.com/docs)",
-        "구현 저장소 https://github.com/0disoft/dc-code-paste",
+        "구현 저장소 https://github.com/0disoft/pastekit",
         "https://example.com/plain",
       ].join("\n"),
     );
@@ -21,7 +21,7 @@ describe("createReferenceListFromText", () => {
         },
         {
           type: "referenceItem",
-          attrs: { href: "https://github.com/0disoft/dc-code-paste" },
+          attrs: { href: "https://github.com/0disoft/pastekit" },
           content: [{ type: "text", text: "구현 저장소" }],
         },
         {

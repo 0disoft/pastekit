@@ -53,7 +53,7 @@ jobs:
 
       - name: Build
         env:
-          BASE_PATH: /dc-code-paste
+          BASE_PATH: /pastekit
         run: bun run build
 
       - name: Install browser engines and system dependencies

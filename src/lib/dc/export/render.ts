@@ -105,7 +105,7 @@ const defaultCodeFontSize = "15px";
 const dcLightPageBackground = documentTextColors.lightLecture.background;
 const dcDarkPageBackground = documentTextColors.darkEditorial.background;
 const dcDarkPanelBackground = "#1b1b1b";
-const attributionHref = "https://0disoft.github.io/dc-code-paste/";
+const attributionHref = "https://0disoft.github.io/pastekit/";
 const attributionText = "Created with dc-code-paste";
 
 type DocumentPalette = {

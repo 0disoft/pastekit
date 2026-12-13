@@ -242,7 +242,7 @@ async function requestOpenRouter(
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${input.apiKey.trim()}`,
-      "HTTP-Referer": input.siteUrl ?? "https://0disoft.github.io/dc-code-paste/",
+      "HTTP-Referer": input.siteUrl ?? "https://0disoft.github.io/pastekit/",
       "X-Title": input.appTitle ?? "dc-code-paste",
     },
     body: JSON.stringify({

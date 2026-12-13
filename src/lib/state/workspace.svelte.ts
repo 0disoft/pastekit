@@ -3394,7 +3394,7 @@ export function createWorkspaceState() {
         ?.maxTokenField,
       userPrompt: llmUserPrompt,
       authoringPrompt: llmAuthoringPrompt,
-      siteUrl: "https://0disoft.github.io/dc-code-paste/",
+      siteUrl: "https://0disoft.github.io/pastekit/",
       appTitle: "dc-code-paste",
     });
   }

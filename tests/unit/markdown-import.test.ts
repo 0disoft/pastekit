@@ -755,7 +755,7 @@ describe("markdown import", () => {
         ":::",
         "",
         ":::cta vertical",
-        "- GitHub: https://github.com/0disoft/dc-code-paste",
+        "- GitHub: https://github.com/0disoft/pastekit",
         ":::",
       ].join("\n"),
     );

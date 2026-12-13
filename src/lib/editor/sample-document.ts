@@ -206,8 +206,8 @@ export const sampleDocument: JSONContent = {
 :::
 
 :::cta vertical
-[데모 사이트](https://0disoft.github.io/dc-code-paste/)
-[GitHub 저장소](https://github.com/0disoft/dc-code-paste)
+[데모 사이트](https://0disoft.github.io/pastekit/)
+[GitHub 저장소](https://github.com/0disoft/pastekit)
 :::`,
     ),
     callout("warningBox", "줄 번호 범위 주의", "#d97706", [
@@ -218,16 +218,16 @@ export const sampleDocument: JSONContent = {
     {
       type: "referenceList",
       content: [
-        referenceItem("dc-code-paste README", "https://github.com/0disoft/dc-code-paste#readme"),
-        referenceItem("오픈소스 GitHub 저장소", "https://github.com/0disoft/dc-code-paste"),
+        referenceItem("PasteKit README", "https://github.com/0disoft/pastekit#readme"),
+        referenceItem("오픈소스 GitHub 저장소", "https://github.com/0disoft/pastekit"),
       ],
     },
     {
       type: "ctaGroup",
       attrs: { layout: "vertical" },
       content: [
-        ctaButton("데모 사이트 열기", "https://0disoft.github.io/dc-code-paste/"),
-        ctaButton("GitHub 저장소", "https://github.com/0disoft/dc-code-paste"),
+        ctaButton("데모 사이트 열기", "https://0disoft.github.io/pastekit/"),
+        ctaButton("GitHub 저장소", "https://github.com/0disoft/pastekit"),
       ],
     },
   ],

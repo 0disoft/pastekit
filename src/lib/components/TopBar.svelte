@@ -343,7 +343,7 @@
             <a
                 class="ui-menu-item"
                 role="menuitem"
-                href="https://github.com/0disoft/dc-code-paste"
+                href="https://github.com/0disoft/pastekit"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub 저장소 새 탭으로 열기"

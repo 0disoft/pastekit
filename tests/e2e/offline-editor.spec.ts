@@ -26,7 +26,7 @@ test(
   "reopens, edits and exports a saved draft offline with an uncached grammar",
   { tag: "@pages-smoke" },
   async ({ page, context, baseURL }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "served by the Pages artifact fixture");
+    test.skip(!baseURL?.endsWith("/pastekit/legacy/"), "served by the Pages artifact fixture");
     const editor = await openPreparedEditor(page);
     const online = "연결되어 있을 때 저장한 오프라인 초안";
     await editor.locator("p").first().fill(online);
@@ -98,7 +98,7 @@ test(
   "rebuilds the offline shell during an online visit after Cache Storage is cleared",
   { tag: "@pages-smoke" },
   async ({ page, context, baseURL }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "served by the Pages artifact fixture");
+    test.skip(!baseURL?.endsWith("/pastekit/legacy/"), "served by the Pages artifact fixture");
     const editor = await openPreparedEditor(page);
     const draft = "캐시 삭제 후 다시 열 초안";
     await editor.locator("p").first().fill(draft);
@@ -136,7 +136,7 @@ test(
   "waits for a successful draft save before applying a worker update",
   { tag: "@pages-smoke" },
   async ({ page, baseURL }) => {
-    test.skip(!baseURL?.endsWith("/dc-code-paste/legacy/"), "served by the Pages artifact fixture");
+    test.skip(!baseURL?.endsWith("/pastekit/legacy/"), "served by the Pages artifact fixture");
     const editor = await openPreparedEditor(page);
     const response = await page.request.post("../__test/service-worker-update");
     expect(response.status()).toBe(204);

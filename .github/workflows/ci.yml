@@ -50,7 +50,7 @@ jobs:
 
       - name: Build for GitHub Pages
         env:
-          BASE_PATH: /dc-code-paste
+          BASE_PATH: /pastekit
         run: bun run build
 
   browser:
