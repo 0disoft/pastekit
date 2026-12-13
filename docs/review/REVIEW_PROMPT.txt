@@ -1,4 +1,4 @@
-첨부 ZIP의 dc-code-paste 소스를 검토하고, 지금 가장 효과가 큰 개선을 제안해줘.
+첨부 ZIP의 PasteKit 소스를 검토하고, 지금 가장 효과가 큰 개선을 제안해줘.
 너는 SvelteKit, Svelte 5, TipTap, ProseMirror에 익숙한 제품 개발자이자 코드 리뷰어야.
 
 원래는 DCInside에 코드를 보기 좋게 붙여넣으려고 만들었지만, 이제는 모든 종류의

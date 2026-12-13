@@ -10,7 +10,7 @@ async function openTool(page: Page, name: string) {
 async function ready(page: Page) {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   return editor;
 }
 
@@ -206,7 +206,7 @@ test("keeps the document and reviewed source open if the new draft transaction f
   const create = page.getByRole("button", { name: "새 초안으로 열기", exact: true });
   await create.click();
   await expect(page.getByRole("alert")).toContainText("열려 있는 글은 그대로 유지됩니다");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await expect(page.getByLabel("Markdown 원문")).toHaveValue("# 따로 보관할 원고");
   expect(await readWorkspaceRecord(page, "drafts")).toHaveLength(1);
   await page.evaluate(() => window.dispatchEvent(new Event("restore-draft-storage")));

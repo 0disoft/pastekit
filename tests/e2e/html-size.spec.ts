@@ -16,7 +16,7 @@ test("shows the UTF-8 size of the exported HTML for ASCII and long Korean text w
     });
   });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   for (const text of ["ASCII text ".repeat(300), "가🙂 ".repeat(5000)]) {
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();

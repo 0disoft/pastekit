@@ -83,7 +83,7 @@ test("stops a stale tab from overwriting another tab's draft", async ({ page, co
 
 async function waitForEditor(page: Page) {
   await expect(page.locator(".article-editor")).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
 }
 
 async function storedDraftText(page: Page): Promise<string> {

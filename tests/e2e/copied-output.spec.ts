@@ -56,7 +56,7 @@ for (const mobile of [false, true]) {
     await captureClipboard(page);
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await applyMarkdown(
       page,
       '# 복사 당시\n\n**기억할 문장** [자료](https://example.com/source)\n\n```js\nconsole.log("original");\n```',
@@ -117,7 +117,7 @@ test("preserves the last success after failure and offers exact recovery for a b
 }) => {
   await captureClipboard(page);
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await applyMarkdown(page, "# 成功したコピー\n\n保存する文章");
   await page.locator('[data-copy-trigger="preview"]').click();
   await expect.poll(() => readWorkspaceRaw(page, "copies")).not.toBeNull();
@@ -150,7 +150,7 @@ test("keeps a successful copy usable when storage is full", async ({ page }) => 
     };
   });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.locator('[data-copy-trigger="preview"]').click();
   await expect(page.locator('[data-copy-trigger="preview"]')).toHaveText("복사됨");
   const copied = await page.evaluate(() => (window as CapturedClipboard).copiedHtml);
@@ -177,7 +177,7 @@ test("keeps the tab's successful copy when only draft storage recovers", async (
     };
   });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   const retry = page.getByRole("button", { name: "다시 저장", exact: true });
   await expect(retry).toBeVisible();
   await page.locator('[data-copy-trigger="preview"]').click();
@@ -201,7 +201,7 @@ test("replays a source copy as the exact plain HTML instead of formatted content
 }) => {
   await captureClipboard(page);
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await applyMarkdown(
     page,
     "# HTML 복사\n\n원문으로 전달할 문장 [공개 자료](https://example.com/source)",
@@ -228,7 +228,7 @@ test("keeps the source, fallback file and restored draft together when editing d
   await captureClipboard(page);
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await applyMarkdown(page, "기록할 첫 문장\n\n```fairyc\nfn i32 first() { return 1; }\n```");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "HTML 원문 보기", exact: true }).click();
@@ -294,7 +294,7 @@ test("does not report a newer cross-tab record as recopied while an older write 
 }) => {
   await captureClipboard(page);
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await applyMarkdown(page, "# 먼저 복사\n\n기존 결과");
   await page.locator('[data-copy-trigger="preview"]').click();
   await expect.poll(() => readWorkspaceRaw(page, "copies")).not.toBeNull();

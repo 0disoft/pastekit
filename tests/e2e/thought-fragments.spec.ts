@@ -17,7 +17,7 @@ async function setup(page: Page) {
     });
   });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page

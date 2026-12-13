@@ -126,7 +126,7 @@
             <input
                 class="llm-secret-input"
                 type="text"
-                name="dc-code-paste-llm-token"
+                name="pastekit-llm-token"
                 bind:value={llmApiKey}
                 autocomplete="off"
                 autocapitalize="off"
@@ -163,7 +163,7 @@
                     <input
                         id="llm-model-input"
                         type="text"
-                        name="dc-code-paste-model-query"
+                        name="pastekit-model-query"
                         bind:value={llmModel}
                         autocomplete="off"
                         autocapitalize="off"

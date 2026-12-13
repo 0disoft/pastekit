@@ -54,7 +54,11 @@ it("round-trips a workspace bundle with private working text, recovery records a
     presets: [createPresetSnapshot("프리셋", document, preferences)],
   };
   const backup = createWorkspaceBackup(contents);
-  expect(backup.filename).toMatch(/^dc-code-paste-backup-.*\.json$/);
+  expect(backup.filename).toMatch(/^pastekit-backup-.*\.json$/);
+  expect(JSON.parse(backup.content)).toMatchObject({
+    format: "dc-code-paste:workspace-backup",
+    version: 1,
+  });
   expect(await readWorkspaceBackup(file(backup.content), schema)).toEqual(contents);
 });
 

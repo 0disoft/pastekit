@@ -1,4 +1,4 @@
-/* Shared UI chrome for the dc-code-paste workbench: light surfaces, cobalt
+/* Shared UI chrome for the PasteKit workbench: light surfaces, cobalt
    selection, dark charcoal topbar. Kept global so small components can stay
    focused on markup and behavior. */
 
@@ -827,9 +827,6 @@ a.ui-menu-item {
   }
 }
 
-.brand-short {
-  display: none;
-}
 .topbar .ui-btn {
   height: 40px;
 }
@@ -848,13 +845,9 @@ a.ui-menu-item {
   font-size: 14px;
 }
 @media (max-width: 1100px) {
-  .brand-full,
   .topbar-status,
   .topbar-preview span {
     display: none;
-  }
-  .brand-short {
-    display: inline;
   }
   .topbar-brand {
     font-size: 13px;

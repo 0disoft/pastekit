@@ -33,7 +33,7 @@ describe("llmAuthoringPrompt", () => {
     expect(llmAuthoringPrompt).toContain("references는 3~4개 이하");
     expect(llmAuthoringPrompt).toContain("CTA 버튼은 1~3개 이하");
     expect(llmAuthoringPrompt).toContain("아래 Go 예시는 문법 예시일 뿐");
-    expect(llmAuthoringPrompt).toContain("긴 코드 줄은 dc-code-paste가 가로 스크롤로 처리한다");
+    expect(llmAuthoringPrompt).toContain("긴 코드 줄은 PasteKit이 가로 스크롤로 처리한다");
     expect(llmAuthoringPrompt).toContain("코드 한 줄을 임의로 나누지 마라");
     expect(llmAuthoringPrompt).toContain("label: GO의 유일한 반복자");
     expect(llmAuthoringPrompt).toContain("Go 반복문 정복: for 하나로 모든 루프를 제어한다");

@@ -9,7 +9,7 @@ for (const mobile of [false, true]) {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     if (mobile) await page.getByRole("button", { name: "블록 설정 패널", exact: true }).click();
     await page.getByRole("tab", { name: "전체 글", exact: true }).click();
     await page.getByLabel("본문 글꼴", { exact: true }).selectOption("Georgia");
@@ -48,7 +48,7 @@ for (const mobile of [false, true]) {
 test("restores preferences when the replacement has identical content", async ({ page }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "뉴스 정리 템플릿", exact: true }).click();

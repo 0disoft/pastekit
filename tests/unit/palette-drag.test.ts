@@ -49,7 +49,7 @@ it("recognizes protected text-only dragovers and reads their data at drop time",
 
 it("ignores external text as a block kind and clears canceled palette drags", () => {
   const data = transfer();
-  data.setData("text/plain", "dc-code-paste:block:summary");
+  data.setData("text/plain", "pastekit:block:summary");
   expect(carriesPaletteBlock(data)).toBe(false);
   expect(readPaletteDragKind(data)).toBeUndefined();
   const source = transfer();

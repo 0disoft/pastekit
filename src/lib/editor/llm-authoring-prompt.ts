@@ -1,4 +1,4 @@
-export const llmAuthoringPrompt = `dc-code-paste의 Markdown 창에 붙여넣을 본문만 출력해라.
+export const llmAuthoringPrompt = `PasteKit의 Markdown 창에 붙여넣을 본문만 출력해라.
 설명, 사과, 머리말, "아래는..." 같은 안내문은 쓰지 마라.
 
 작성 원칙:
@@ -40,7 +40,7 @@ export const llmAuthoringPrompt = `dc-code-paste의 Markdown 창에 붙여넣을
 - 강조 범위 안에 빈 줄이나 닫는 줄이 끼면 넓은 범위 대신 {6-7,9-10}처럼 필요한 줄만 콤마로 나눠라.
 - 없는 줄 번호를 {강조줄}, add=, delete=에 쓰지 마라.
 - 확신이 없으면 {}, add=, delete=를 쓰지 마라.
-- 화면 폭에 맞추려고 코드 한 줄을 임의로 나누지 마라. 긴 코드 줄은 dc-code-paste가 가로 스크롤로 처리한다.
+- 화면 폭에 맞추려고 코드 한 줄을 임의로 나누지 마라. 긴 코드 줄은 PasteKit이 가로 스크롤로 처리한다.
 - 예를 들어 아래처럼 빈 줄이 5번이면 speak 줄만 강조할 때는 {7-9}를 써라. {5-8}은 빈 줄부터 Cat까지라서 마지막 Animal 줄을 놓친다.
 
 \`\`\`julia {7-9} filename="parametric_dispatch.jl"
@@ -177,4 +177,4 @@ CTA:
 - 콜아웃 색상은 color: #헥스값으로만 지정해라.
 - 모든 label은 글 주제에 맞게 매번 새로 써라. 기본 라벨을 그대로 쓰지 마라.
 - 코드 라인을 보기 좋게 만들려고 원래 한 줄인 코드를 임의로 쪼개지 마라.
-- 결과는 dc-code-paste의 Markdown 창에 그대로 붙여넣을 수 있어야 한다.`;
+- 결과는 PasteKit의 Markdown 창에 그대로 붙여넣을 수 있어야 한다.`;

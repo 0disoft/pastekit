@@ -47,7 +47,7 @@ for (const mobile of [false, true]) {
     });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     const long = `긴 강조 문장은 ${"중간을 자르지 않고 모두 읽습니다. ".repeat(35)}마지막까지 보이는 문장`;
     await markdown(
       page,
@@ -145,7 +145,7 @@ for (const mobile of [false, true]) {
 test("preserves the reviewed passage position through focus mode", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await markdown(
     page,
     `# 오래 읽는 글\n\n${Array.from({ length: 30 }, (_, index) => `**강조 ${index + 1}. ${"생각할 여유를 두고 읽는 문장. ".repeat(8).trimEnd()}**`).join("\n\n")}`,
@@ -176,7 +176,7 @@ test("preserves the reviewed passage position through focus mode", async ({ page
 
 test("explains how to mark prose when only titles and code are emphasized", async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await markdown(page, "# **굵은 제목**\n\n평범한 문장\n\n```js\nconst code = 1;\n```");
   const panel = await review(page);
   await expect(panel).toContainText("아직 강조한 본문이 없습니다.");

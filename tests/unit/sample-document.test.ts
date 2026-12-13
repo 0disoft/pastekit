@@ -64,7 +64,7 @@ describe("sampleDocument", () => {
     }
   });
 
-  it("uses the dc-code-paste intro template instead of the older Go examples", () => {
+  it("uses the PasteKit intro template instead of the older Go examples", () => {
     const text = collectText(sampleDocument);
 
     expect(text).toContain("디씨 글쓰기에 코드블록과 서식을 붙여넣는 도구");

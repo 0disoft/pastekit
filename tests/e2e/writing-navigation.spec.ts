@@ -75,7 +75,7 @@ for (const width of [390, 768, 1280]) {
 test("finds text at the end of a long block", async ({ page }) => {
   await page.setViewportSize({ width: 1487, height: 900 });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page
@@ -97,7 +97,7 @@ for (const mobile of [false, true]) {
     await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1487, height: 900 });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     const before = (await editor.innerText()).trim();
     if (mobile) await page.getByRole("button", { name: "블록 삽입 패널", exact: true }).click();
     const search = page.getByRole("searchbox", { name: "삽입 블록 검색" });

@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 for (const theme of ["cleanEditorial", "lightLecture", "darkEditorial"]) {
   test(`uses the exported body colors in the editor for ${theme}`, async ({ page }) => {
     await page.goto("./");
-    await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(page.locator(".article-editor")).toContainText("PasteKit");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
     await page.getByLabel("Markdown 원문").fill("기본 문단");

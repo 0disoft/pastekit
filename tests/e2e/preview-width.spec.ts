@@ -6,7 +6,7 @@ for (const mobile of [false, true]) {
   }) => {
     await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1487, height: 900 });
     await page.goto("./");
-    await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(page.locator(".article-editor")).toContainText("PasteKit");
     await page.getByRole("button", { name: "미리보기", exact: true }).click();
     const tools = page.getByRole("group", { name: "미리보기 폭", exact: true });
     await tools.getByRole("button", { name: "모바일", exact: true }).click();

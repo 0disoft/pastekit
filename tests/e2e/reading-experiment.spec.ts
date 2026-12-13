@@ -20,7 +20,7 @@ async function prepare(
   markdown = "# 처음 보는 글\n\n**[핵심 문장](https://example.com/source)** 입니다.\n\n설명은 뒤에 나옵니다.\n\n```js\nconsole.log('code');\n```\n\n---\n\n마지막 문장",
 ) {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page.getByLabel("Markdown 원문").fill(markdown);

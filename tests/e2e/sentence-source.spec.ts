@@ -22,7 +22,7 @@ for (const mobile of [false, true]) {
     });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
     await page

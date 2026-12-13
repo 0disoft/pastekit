@@ -54,7 +54,7 @@
         if (!output?.markdown) return;
         try {
             const timestamp = new Date().toISOString().replaceAll(":", "-");
-            downloadTextFile("dc-code-paste-" + timestamp + ".md", output.markdown, "text/markdown;charset=utf-8");
+            downloadTextFile("pastekit-" + timestamp + ".md", output.markdown, "text/markdown;charset=utf-8");
             error = "";
         } catch {
             error = "파일을 저장하지 못했습니다. 미리보기에서 Markdown을 복사할 수 있습니다.";

@@ -96,7 +96,7 @@ export function createArticleEditorMount({
       const restoreStarted = performance.now();
       const content = await restoreDocument(getSchema(extensions), isInactive);
       if (isInactive()) return;
-      performance.measure("dc-code-paste:draft-restore", { start: restoreStarted });
+      performance.measure("pastekit:draft-restore", { start: restoreStarted });
 
       const createStarted = performance.now();
       try {
@@ -112,8 +112,8 @@ export function createArticleEditorMount({
               try {
                 if (!isInactive()) {
                   onCreated(editor);
-                  performance.measure("dc-code-paste:editor-create", { start: createStarted });
-                  performance.measure("dc-code-paste:editor-ready", { start: mountStarted });
+                  performance.measure("pastekit:editor-create", { start: createStarted });
+                  performance.measure("pastekit:editor-ready", { start: mountStarted });
                   created = true;
                 }
                 resolve();

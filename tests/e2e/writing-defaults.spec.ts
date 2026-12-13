@@ -24,7 +24,7 @@ for (const mobile of [false, true]) {
     await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1487, height: 900 });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await expect.poll(() => readWorkspaceRaw(page, "content")).not.toBeNull();
     const original = JSON.parse((await readWorkspaceRaw(page, "content"))!);
 
@@ -112,10 +112,10 @@ test("updates defaults across tabs without changing either active document", asy
   context,
 }) => {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   const other = await context.newPage();
   await other.goto("./");
-  await expect(other.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(other.locator(".article-editor")).toContainText("PasteKit");
   await openSettings(page);
   await openSettings(other);
   await page.getByLabel("본문 글자 크기", { exact: true }).selectOption("20px");

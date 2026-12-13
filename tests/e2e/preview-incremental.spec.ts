@@ -13,9 +13,9 @@ test("patches edited preview blocks in place and assembles the same HTML for cop
     await page.evaluate(() => performance.getEntriesByType("measure").map(({ name }) => name)),
   ).toEqual(
     expect.arrayContaining([
-      "dc-code-paste:draft-restore",
-      "dc-code-paste:editor-create",
-      "dc-code-paste:editor-ready",
+      "pastekit:draft-restore",
+      "pastekit:editor-create",
+      "pastekit:editor-ready",
     ]),
   );
   await page.getByRole("button", { name: "Markdown 가져오기", exact: true }).click();
@@ -34,9 +34,7 @@ test("patches edited preview blocks in place and assembles the same HTML for cop
   const anchor = surface.getByText("Untouched paragraph 40", { exact: true });
   await expect(anchor).toBeAttached();
   await expect
-    .poll(() =>
-      page.evaluate(() => performance.getEntriesByName("dc-code-paste:first-preview").length),
-    )
+    .poll(() => page.evaluate(() => performance.getEntriesByName("pastekit:first-preview").length))
     .toBe(1);
   await anchor.evaluate((element) => {
     const surface = element.closest(".preview-surface")!;

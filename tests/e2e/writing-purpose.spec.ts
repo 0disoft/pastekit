@@ -29,7 +29,7 @@ test("keeps a non-paragraph ending unchanged when saving purpose and reading not
   });
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await expect(page.locator(".topbar-status")).toContainText("저장됨");
   const content = (await readActiveDraft(page))!.document.content;
   expect(content?.at(-1)?.type).not.toBe("paragraph");
@@ -90,15 +90,15 @@ for (const mobile of [false, true]) {
     });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await expect(page.locator(".topbar-status")).toContainText("저장됨");
     await page.reload();
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     // Opening the editor deliberately creates its insertion paragraph after a non-prose ending.
     await editor.locator("p").first().click();
     await expect(page.locator(".topbar-status")).toContainText("저장됨");
     await page.reload();
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     const original = await editor.textContent();
     const copy = page.locator('[data-copy-trigger="preview"]');
     await copy.click();

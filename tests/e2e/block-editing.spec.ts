@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 test("keeps the duplicated summary editable after moving it", async ({ page }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   const summaries = editor.locator(".dc-summary-box");
   const originalLabel = await summaries.first().getAttribute("data-label");
   const originalText = await summaries.first().locator(".dc-summary-item").first().innerText();
@@ -34,7 +34,7 @@ test("returns to the edited block after a mobile inspector action", async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   const summaries = editor.locator(".dc-summary-box");
   const count = await summaries.count();
   await summaries.first().locator(".dc-summary-item").first().click();
@@ -55,7 +55,7 @@ for (const mobile of [false, true]) {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
     await page.getByLabel("Markdown 원문").fill("앞 문단\n\n선택 문단\n\n뒤 문단");

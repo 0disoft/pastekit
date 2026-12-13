@@ -158,7 +158,7 @@ test("keeps full manual history intact and refuses naming another automatic reco
 
 test("keeps the pre-replacement checkpoint after clock rollback", async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   const draft = await readActiveDraft(page);
   if (!draft) throw new Error("Missing active draft");
   await seedDraftHistory(

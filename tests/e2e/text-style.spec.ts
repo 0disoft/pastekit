@@ -6,7 +6,7 @@ test("keeps inline emphasis in the body font while code blocks use coding fonts"
   page,
 }) => {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page
@@ -38,7 +38,7 @@ test("keeps inline emphasis in the body font while code blocks use coding fonts"
 
 test("shows inherited text size instead of the previous selection's size", async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page.getByLabel("Markdown 원문").fill("# 서식 확인\n\n**꾸밀 문단**\n\n일반 문단");
@@ -71,7 +71,7 @@ test("sets, exports and restores body and selected fonts without losing links or
   page,
 }) => {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page

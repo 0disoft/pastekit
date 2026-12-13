@@ -90,7 +90,7 @@ test(
     const downloaded = page.waitForEvent("download");
     await downloadButton.click();
     const png = await downloaded;
-    expect(png.suggestedFilename()).toBe("dc-code-paste.png");
+    expect(png.suggestedFilename()).toBe("pastekit.png");
     expect((await readFile(await png.path())).subarray(0, 8).toString("hex")).toBe(
       "89504e470d0a1a0a",
     );
@@ -135,7 +135,7 @@ test("measures a long preview and downloads separate PNGs at block boundaries", 
     const downloaded = page.waitForEvent("download");
     await plan.getByRole("button", { name: `PNG ${number} 저장`, exact: true }).click();
     const png = await downloaded;
-    expect(png.suggestedFilename()).toBe(`dc-code-paste-${number}.png`);
+    expect(png.suggestedFilename()).toBe(`pastekit-${number}.png`);
     const bytes = await readFile(await png.path());
     expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
     expect(bytes.readUInt32BE(16)).toBe(780);

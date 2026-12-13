@@ -26,7 +26,7 @@ describe("llm-generation", () => {
     const messages = buildLlmAuthoringMessages("LLM guide body", "Go 반복문 글 써줘");
 
     expect(messages.system).toContain("LLM guide body");
-    expect(messages.system).toContain("dc-code-paste Markdown 본문만");
+    expect(messages.system).toContain("PasteKit Markdown 본문만");
     expect(messages.user).toBe("Go 반복문 글 써줘");
   });
 
@@ -200,7 +200,7 @@ describe("llm-generation", () => {
         userPrompt: "테스트 글",
         authoringPrompt: "가이드",
         siteUrl: "https://0disoft.github.io/pastekit/",
-        appTitle: "dc-code-paste",
+        appTitle: "PasteKit",
       },
       fetcher,
     );
@@ -218,7 +218,7 @@ describe("llm-generation", () => {
         headers: expect.objectContaining({
           Authorization: "Bearer sk-or-v1-test",
           "HTTP-Referer": "https://0disoft.github.io/pastekit/",
-          "X-Title": "dc-code-paste",
+          "X-Title": "PasteKit",
         }),
       }),
     );

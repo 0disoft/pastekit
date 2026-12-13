@@ -27,7 +27,7 @@ for (const mobile of [false, true]) {
     await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1487, height: 900 });
     await delayClipboard(page);
     await page.goto("./");
-    await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(page.locator(".article-editor")).toContainText("PasteKit");
     await page.getByRole("button", { name: "디씨 복사", exact: true }).click();
     const busy = page.getByRole("button", { name: "복사 중", exact: true });
     await expect(busy).toBeDisabled();

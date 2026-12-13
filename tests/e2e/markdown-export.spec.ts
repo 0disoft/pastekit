@@ -36,7 +36,7 @@ test("downloads the reviewed Markdown and restores the article through the Markd
   });
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
 
   await replaceArticle(
     page,
@@ -90,7 +90,7 @@ test("downloads the reviewed Markdown and restores the article through the Markd
     page.waitForEvent("download"),
     dialog.getByRole("button", { name: "Markdown 파일 저장" }).click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/^dc-code-paste-.*\.md$/);
+  expect(download.suggestedFilename()).toMatch(/^pastekit-.*\.md$/);
   const path = await download.path();
   expect(path).not.toBeNull();
   const downloaded = await readFile(path!, "utf8");

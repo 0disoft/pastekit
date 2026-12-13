@@ -7,7 +7,7 @@ test("blocks oversized clipboard HTML and dropped text before changing the edito
 }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   const original = await editor.innerText();
   const alert = page.getByRole("alert").filter({ hasText: "편집기로 가져올 수 있는 크기" });
 
@@ -56,7 +56,7 @@ test("blocks oversized clipboard HTML and dropped text before changing the edito
 test("keeps exported layout wrappers out of pasted data tables", async ({ page }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page
@@ -87,7 +87,7 @@ test("keeps layout text around a nested data table and expands row spans to the 
 }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page.getByLabel("Markdown 원문").fill("표를 붙일 곳");
@@ -115,7 +115,7 @@ for (const mobile of [false, true]) {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
     await page.getByLabel("Markdown 원문").fill("표를 붙일 곳");

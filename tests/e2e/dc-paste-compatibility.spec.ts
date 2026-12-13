@@ -144,7 +144,7 @@ test(
         formatted.innerHTML = rich;
         raw.innerHTML = source;
         const attribution = Array.from(formatted.content.querySelectorAll("a")).find(
-          (link) => link.textContent === "Created with dc-code-paste",
+          (link) => link.textContent === "Created with PasteKit",
         );
         const footer = attribution?.closest("table");
         if (!footer) return false;

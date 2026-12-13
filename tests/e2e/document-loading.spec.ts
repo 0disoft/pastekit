@@ -9,7 +9,7 @@ for (const mobile of [false, true]) {
     await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1487, height: 900 });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await page.getByRole("button", { name: "미리보기", exact: true }).click();
     if (mobile) await page.getByRole("button", { name: "블록 삽입 패널", exact: true }).click();
     await page.getByRole("tab", { name: "템플릿", exact: true }).click();
@@ -33,7 +33,7 @@ for (const mobile of [false, true]) {
 
 test("shows imported Markdown instead of leaving the user in HTML preview", async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "HTML 원문 보기", exact: true }).click();
   await expect(page.getByLabel("복사용 HTML 원문", { exact: true })).toBeVisible();
@@ -51,7 +51,7 @@ test("keeps the first template recoverable when switching templates without edit
 }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await page.getByRole("tab", { name: "템플릿", exact: true }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "뉴스 정리 템플릿", exact: true }).click();
@@ -72,7 +72,7 @@ test("checkpoints an imported file with its preferences before starting another 
 }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await expect.poll(() => readWorkspaceRaw(page, "content")).not.toBeNull();
   const imported = (await readActiveDraft(page))!;
   imported.document = {

@@ -8,10 +8,10 @@ for (const mobile of [false, true]) {
   }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("./");
-    await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(page.locator(".article-editor")).toContainText("PasteKit");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "HTML 원문 보기", exact: true }).click();
-    await expect(page.getByLabel("복사용 HTML 원문", { exact: true })).toHaveValue(/DC-CODE-PASTE/);
+    await expect(page.getByLabel("복사용 HTML 원문", { exact: true })).toHaveValue(/PasteKit/);
 
     const manifest: Record<string, { file: string }> = JSON.parse(
       await readFile(".svelte-kit/output/client/.vite/manifest.json", "utf8"),
@@ -43,7 +43,7 @@ for (const mobile of [false, true]) {
       release();
       await expect(source).toBeEnabled();
       await expect(source).toHaveValue(/FRESH_EXPORT/);
-      await expect(source).not.toHaveValue(/DC-CODE-PASTE/);
+      await expect(source).not.toHaveValue(/PasteKit/);
       await expect(source).toHaveAttribute("aria-label", "복사용 HTML 원문");
       await expect(page.locator(".preview-size")).toHaveText(/^HTML \d+KB$/);
       await expect(page.getByRole("button", { name: "원문 복사", exact: true })).toBeEnabled();

@@ -37,7 +37,7 @@ for (const mobile of [false, true]) {
     });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await tool(page, "Markdown");
     await page
       .getByLabel("Markdown 원문")
@@ -162,7 +162,7 @@ test("keeps unfinished Markdown and AI input when switching to focus mode", asyn
     route.fulfill({ contentType: "application/json", body: JSON.stringify({ data: [] }) }),
   );
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   const original = await page.locator(".article-editor").textContent();
   await tool(page, "Markdown");
   const pending = "# 적용하지 않은 원고\n\n작성 중인 내용";
@@ -188,7 +188,7 @@ test("keeps focus mode and moves focus out of hidden drawers across viewport cha
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await focusMode(page, true);
   await page.getByRole("button", { name: "블록 삽입 패널", exact: true }).click();
   await expect(page.getByRole("tab", { name: "블록", exact: true })).toBeFocused();
@@ -208,7 +208,7 @@ test("preserves a preview reading position when entering and leaving focus mode"
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await tool(page, "Markdown");
   await page
     .getByLabel("Markdown 원문")

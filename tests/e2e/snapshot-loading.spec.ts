@@ -9,7 +9,7 @@ for (const kind of ["preset", "history"] as const) {
       if (mobile) await page.setViewportSize({ width: 390, height: 844 });
       await page.goto("./");
       const editor = page.locator(".article-editor");
-      await expect(editor).toContainText("DC-CODE-PASTE");
+      await expect(editor).toContainText("PasteKit");
       await expect.poll(() => readWorkspaceRaw(page, "content")).not.toBeNull();
       const prior = (await readActiveDraft(page))!;
       const makeRecords = (saved: typeof prior) => {
@@ -68,7 +68,7 @@ for (const kind of ["preset", "history"] as const) {
         await seedDraftHistory(page, records);
       }
       await page.reload();
-      await expect(editor).toContainText("DC-CODE-PASTE");
+      await expect(editor).toContainText("PasteKit");
       await expect(page.locator(".topbar-status")).toContainText("저장됨");
       const original = await editor.textContent();
       const saved = await readWorkspaceRaw(page, "content");

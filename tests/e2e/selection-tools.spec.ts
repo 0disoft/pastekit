@@ -8,7 +8,7 @@ for (const mobile of [false, true]) {
     await page.setViewportSize(mobile ? { width: 320, height: 844 } : { width: 1280, height: 900 });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
     await page

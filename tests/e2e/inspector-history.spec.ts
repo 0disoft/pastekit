@@ -14,7 +14,7 @@ for (const change of changes) {
   }) => {
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     const pre = editor.locator("pre").first();
     await pre.click();
     if (change.label === "코드 강조 줄") await page.getByText("세부 설정", { exact: true }).click();
@@ -53,7 +53,7 @@ test("keeps unfinished invalid marker input when only the global code theme chan
 }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await editor.locator("pre").first().click();
   await page.getByText("세부 설정", { exact: true }).click();
   const input = page.getByLabel("코드 강조 줄", { exact: true });
@@ -68,7 +68,7 @@ test("keeps unfinished invalid marker input when only the global code theme chan
 test("syncs the quote style after undo without moving to another block", async ({ page }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "Markdown", exact: true }).click();
   await page.getByLabel("Markdown 원문").fill("> 인용 본문");
@@ -90,7 +90,7 @@ test("syncs the quote style after undo without moving to another block", async (
 test("syncs the button group layout after undo and redo", async ({ page }) => {
   await page.goto("./");
   const editor = page.locator(".article-editor");
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   const group = editor.locator(".dc-cta-group");
   await group.click({ position: { x: 2, y: 2 } });
   const input = page.getByLabel("버튼묶음 정렬", { exact: true });
@@ -111,7 +111,7 @@ for (const mobile of [false, true]) {
   }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     const editor = await openReadyEditor(page);
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     const callout = editor.locator(".dc-callout").first();
     await callout.locator("p").first().click();
     const panel = page.getByRole("button", { name: "블록 설정 패널", exact: true });

@@ -5,7 +5,7 @@ for (const width of [390, 1280]) {
   test(`keeps populated storage inside the workspace at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("./");
-    await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(page.locator(".article-editor")).toContainText("PasteKit");
     await expect.poll(() => readWorkspaceRaw(page, "content")).not.toBeNull();
     const draft = (await readActiveDraft(page))!;
     const entries = Array.from({ length: 10 }, (_, index) => ({
@@ -25,7 +25,7 @@ for (const width of [390, 1280]) {
       );
     }, entries);
     await page.reload();
-    await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(page.locator(".article-editor")).toContainText("PasteKit");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "저장함", exact: true }).click();
 
@@ -69,7 +69,7 @@ for (const width of [390, 1280]) {
 
 test("opens the hidden draft input through the visible import button", async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "저장함", exact: true }).click();
   await expect(page.getByLabel("초안 JSON 파일", { exact: true })).toBeHidden();

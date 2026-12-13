@@ -43,7 +43,7 @@ it("round-trips a portable draft with its block appearance and preferences", asy
     spacing: "compact",
   };
   const backup = createDraftFile(document, preferences);
-  expect(backup.filename).toMatch(/^dc-code-paste-.*\.json$/);
+  expect(backup.filename).toMatch(/^pastekit-.*\.json$/);
   const loaded = await readDraftFile(file(backup.content), schema);
   expect(loaded.preferences).toEqual(preferences);
   expect(loaded.document.content![1]!.attrs).toMatchObject(document.content![1]!.attrs!);

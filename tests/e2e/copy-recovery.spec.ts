@@ -24,7 +24,7 @@ for (const mobile of [false, true]) {
     });
     await page.goto("./");
     const editor = page.locator(".article-editor");
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     const editorHeight = await editor
       .locator("..")
       .evaluate((element) => element.getBoundingClientRect().height);
@@ -70,7 +70,7 @@ for (const mobile of [false, true]) {
     await reviewAndReplaceMarkdown(page);
     await page.getByRole("button", { name: "디씨 복사", exact: true }).click();
     await expect(source).toHaveValue(/새 내용/);
-    await expect(source).not.toHaveValue(/DC-CODE-PASTE/);
+    await expect(source).not.toHaveValue(/PasteKit/);
     await page.evaluate(() => {
       Object.defineProperty(navigator, "clipboard", {
         configurable: true,
@@ -100,7 +100,7 @@ test(
       document.execCommand = () => false;
     });
     await page.goto("./");
-    await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(page.locator(".article-editor")).toContainText("PasteKit");
     await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
     await page.getByRole("menuitem", { name: "HTML 원문 보기", exact: true }).click();
     const original = page.getByLabel("복사용 HTML 원문", { exact: true });

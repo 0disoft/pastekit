@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 
 async function waitForEditor(page: Page) {
   const editor = await openReadyEditor(page);
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
 }
 
 async function openTool(page: Page, name: string) {
@@ -147,7 +147,7 @@ test("starts a news template and preserves the previous draft", async ({ page })
   await expect(page.locator(".article-editor")).toContainText("뉴스 제목을 입력하세요");
   await expect(page.locator(".article-editor .dc-summary-box")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "칼럼 템플릿", exact: true })).toBeVisible();
-  expect(await readWorkspaceRaw(page, "history")).toContain("DC-CODE-PASTE");
+  expect(await readWorkspaceRaw(page, "history")).toContain("PasteKit");
 });
 
 test("backs up a draft and restores whitespace-heavy JSON without losing summary formatting", async ({
@@ -180,7 +180,7 @@ test("backs up a draft and restores whitespace-heavy JSON without losing summary
     mimeType: "application/json",
     buffer: Buffer.from(`${" ".repeat(2_000_001)}${JSON.stringify(imported)}`),
   });
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await expect(page.locator(".article-editor .dc-summary-box").first()).toHaveAttribute(
     "data-tone",
     "green",

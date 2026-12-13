@@ -31,7 +31,7 @@ async function setup(page: Page, showLineNumbers = false) {
     document.execCommand = () => false;
   });
   await page.goto("./");
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await markdown(
     page,
     "# 보내는 글\n\n**보존할 문장** [자료](https://example.com/old)\n\n남길 문장\n\n1. 첫 항목\n2. 둘째 항목\n\n```js\n  return value;\n```",

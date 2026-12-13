@@ -98,7 +98,7 @@
     }
 
     function downloadPng() {
-        if (pngDownload && workspace.canCopySource) downloadBlobFile("dc-code-paste.png", pngDownload);
+        if (pngDownload && workspace.canCopySource) downloadBlobFile("pastekit.png", pngDownload);
     }
 
     function showPublishedArticle() {
@@ -238,7 +238,7 @@
 
     {#if !hidden && pngSplit?.width && !workspace.isRendering && workspace.previewMode === "rendered" && !comparing && !reviewing && !showPublication}
         <div class="png-split-panel">
-            <PngDownloadParts article={pngSplit.article} width={pngSplit.width} filename="dc-code-paste" />
+            <PngDownloadParts article={pngSplit.article} width={pngSplit.width} filename="pastekit" />
         </div>
     {/if}
 

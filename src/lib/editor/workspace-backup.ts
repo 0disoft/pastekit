@@ -97,7 +97,7 @@ export function createWorkspaceBackup(contents: BackupContents) {
     throw new Error("백업이 32MB를 넘었습니다. 항목을 나눠 저장해 주세요.");
   return {
     content,
-    filename: `dc-code-paste-backup-${new Date().toISOString().replaceAll(":", "-")}.json`,
+    filename: `pastekit-backup-${new Date().toISOString().replaceAll(":", "-")}.json`,
   };
 }
 
@@ -108,7 +108,7 @@ export async function readWorkspaceBackup(file: Pick<File, "size" | "text">, sch
   try {
     value = JSON.parse(await file.text());
   } catch {
-    throw new Error("읽을 수 있는 dc-code-paste JSON 파일을 선택해 주세요.");
+    throw new Error("읽을 수 있는 PasteKit JSON 파일을 선택해 주세요.");
   }
   let contents: BackupContents;
   if (object(value) && value.format === backupFormat) {

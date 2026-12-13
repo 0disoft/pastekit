@@ -542,7 +542,7 @@
     setContext(WORKSPACE_CONTEXT_KEY, workspace);
 </script>
 
-<svelte:head><title>dc-code-paste · 이전 편집기</title></svelte:head>
+<svelte:head><title>PasteKit · 이전 편집기</title></svelte:head>
 
 <svelte:window onkeydown={handleWindowKeydown} onkeydowncapture={handleMarkdownEscape} />
 

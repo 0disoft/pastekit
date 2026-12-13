@@ -138,8 +138,7 @@
 <header class="topbar" aria-label="글 편집 도구">
     <span class="topbar-brand">
         <Clipboard size={16} aria-hidden="true" />
-        <span class="brand-full">dc-code-paste</span>
-        <span class="brand-short">dc-paste</span>
+        PasteKit
     </span>
     <span class="topbar-divider" aria-hidden="true"></span>
     <p class="topbar-title" title={documentTitle}>

@@ -81,7 +81,7 @@ export const sampleDocument: JSONContent = {
   content: [
     {
       type: "heroBlock",
-      attrs: { label: "DC-CODE-PASTE" },
+      attrs: { label: "PasteKit" },
       content: [
         {
           type: "heading",
@@ -134,7 +134,7 @@ export const sampleDocument: JSONContent = {
             ),
           ]),
         ]),
-        comparisonColumn("dc-code-paste 사용", [
+        comparisonColumn("PasteKit 사용", [
           paragraph([
             text("Markdown 또는 버튼으로 블록 작성 → 미리보기 확인 → 디씨 복사로 바로 붙여넣기."),
           ]),

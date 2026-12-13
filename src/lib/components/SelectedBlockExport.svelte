@@ -12,7 +12,7 @@
     import PngDownloadParts from "./PngDownloadParts.svelte";
 
     const workspace = getContext<WorkspaceState>(WORKSPACE_CONTEXT_KEY);
-    const filename = "dc-code-paste-selection";
+    const filename = "pastekit-selection";
     const imageWidth = 780;
     let dialog: HTMLDialogElement;
     let trigger: HTMLButtonElement;

@@ -60,7 +60,7 @@ it("shares unchanged long-article blocks with copy and measures the assembled UT
       includeAttribution: true,
     });
     expect(after.blocks.every((block, index) => block === copy.blocks[index])).toBe(true);
-    expect(copy.blocks.at(-1)?.html).toContain("Created with dc-code-paste");
+    expect(copy.blocks.at(-1)?.html).toContain("Created with PasteKit");
     expect(copy.bytes).toBe(new TextEncoder().encode(copy.toHtml()).length);
     expect(
       await session.exportSnapshot(snapshot, { ...exportOptions, includeAttribution: true }),
@@ -250,7 +250,7 @@ describe("exportDocumentToDcHtml", () => {
     const html = await exportDocumentToDcHtml(document, exportOptions);
 
     expect(html).toContain("본문 내용");
-    expect(html).not.toContain("Created with dc-code-paste");
+    expect(html).not.toContain("Created with PasteKit");
     expect(html).not.toContain('href="https://0disoft.github.io/pastekit/"');
   });
 
@@ -427,7 +427,7 @@ describe("exportDocumentToDcHtml", () => {
       ...exportOptions,
       includeAttribution: true,
     });
-    const footerStart = html.indexOf("Created with dc-code-paste");
+    const footerStart = html.indexOf("Created with PasteKit");
 
     expect(footerStart).toBeGreaterThan(html.indexOf("본문 내용"));
     expect(html).toContain('href="https://0disoft.github.io/pastekit/"');
@@ -457,7 +457,7 @@ describe("exportDocumentToDcHtml", () => {
       includeAttribution: true,
     });
 
-    expect(html).toContain("Created with dc-code-paste");
+    expect(html).toContain("Created with PasteKit");
     expect(html).toContain("color:#787878");
     expect(html).toContain("opacity:0.34");
   });

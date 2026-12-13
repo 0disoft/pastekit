@@ -2,7 +2,7 @@
 
 ## 배포 기준
 
-v1.10.0 출시 당시에는 패키지 이름과 GitHub Pages 경로에 `dc-code-paste`를 사용했습니다. 현재 패키지 이름은 `pastekit`, 기본 경로는 `/pastekit/`입니다. 기존 저장 키와 `/legacy/` 편집기 경로도 유지합니다.
+현재 PasteKit 패키지 이름은 `pastekit`, 기본 경로는 `/pastekit/`입니다. 기존 저장 키와 `/legacy/` 편집기 경로도 유지합니다.
 
 ## 코드 줄 표시
 

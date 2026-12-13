@@ -945,7 +945,7 @@ export function createWorkspaceState() {
     const url = URL.createObjectURL(new Blob([invalidDraftRaw], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "dc-code-paste-invalid-draft.json";
+    link.download = "pastekit-invalid-draft.json";
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
     invalidDraftDownloaded = true;
@@ -1882,7 +1882,7 @@ export function createWorkspaceState() {
 
   function finishFirstPreviewMeasure() {
     if (firstPreviewStarted === undefined || !previewArticle?.bytes || !canCopySource) return;
-    performance.measure("dc-code-paste:first-preview", { start: firstPreviewStarted });
+    performance.measure("pastekit:first-preview", { start: firstPreviewStarted });
     firstPreviewStarted = undefined;
     firstPreviewMeasured = true;
   }
@@ -3395,7 +3395,7 @@ export function createWorkspaceState() {
       userPrompt: llmUserPrompt,
       authoringPrompt: llmAuthoringPrompt,
       siteUrl: "https://0disoft.github.io/pastekit/",
-      appTitle: "dc-code-paste",
+      appTitle: "PasteKit",
     });
   }
 

@@ -10,7 +10,7 @@ export function startPaletteDrag(
 ) {
   transfer.setData(paletteMime, kind);
   // Supply a standard flavor too; WebKit can replace custom drag data entirely.
-  transfer.setData("text/plain", `dc-code-paste:block:${kind}`);
+  transfer.setData("text/plain", `pastekit:block:${kind}`);
   transfer.effectAllowed = "copy";
   activeKind = kind;
 }

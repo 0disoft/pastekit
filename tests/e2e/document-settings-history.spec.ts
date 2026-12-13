@@ -6,7 +6,7 @@ test("keeps the saved document unchanged when adjusting settings before editing"
   page,
 }) => {
   const editor = await openReadyEditor(page);
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await expect.poll(() => readWorkspaceRaw(page, "content")).not.toBeNull();
   const original = (await readActiveDraft(page))!.document;
   await page.getByRole("tab", { name: "전체 글", exact: true }).click();
@@ -33,7 +33,7 @@ for (const mobile of [false, true]) {
   }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     const editor = await openReadyEditor(page);
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     const original = await editor.textContent();
     const undo = page.getByRole("button", { name: "실행 취소", exact: true });
     const redo = page.getByRole("button", { name: "다시 실행", exact: true });
@@ -86,7 +86,7 @@ for (const mobile of [false, true]) {
 
 test("undoes global code display settings without changing the code", async ({ page }) => {
   const editor = await openReadyEditor(page);
-  await expect(editor).toContainText("DC-CODE-PASTE");
+  await expect(editor).toContainText("PasteKit");
   await editor.locator("pre").first().click();
   const code = await editor.locator("pre").first().innerText();
   await page.getByText("세부 설정", { exact: true }).click();

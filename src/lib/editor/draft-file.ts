@@ -21,7 +21,7 @@ export function createDraftFile(
     throw new Error("이 글은 파일 저장 한도를 넘었습니다. 글을 나눠 저장해 주세요.");
   return {
     content,
-    filename: `dc-code-paste-${new Date().toISOString().replaceAll(":", "-")}.json`,
+    filename: `pastekit-${new Date().toISOString().replaceAll(":", "-")}.json`,
   };
 }
 
@@ -29,7 +29,7 @@ export async function readDraftFile(file: Pick<File, "size" | "text">, schema: S
   if (file.size > maxDraftFileBytes) throw new Error("8MB 이하의 초안 파일을 선택해 주세요.");
   const raw = await file.text();
   const snapshot = parseDraftSnapshot(raw, maxDraftFileBytes);
-  if (!snapshot) throw new Error("dc-code-paste에서 저장한 올바른 초안 JSON 파일을 선택해 주세요.");
+  if (!snapshot) throw new Error("PasteKit에서 저장한 올바른 초안 JSON 파일을 선택해 주세요.");
   try {
     const document = schema.nodeFromJSON(snapshot.document);
     document.check();

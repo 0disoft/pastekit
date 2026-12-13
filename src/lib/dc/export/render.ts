@@ -106,7 +106,7 @@ const dcLightPageBackground = documentTextColors.lightLecture.background;
 const dcDarkPageBackground = documentTextColors.darkEditorial.background;
 const dcDarkPanelBackground = "#1b1b1b";
 const attributionHref = "https://0disoft.github.io/pastekit/";
-const attributionText = "Created with dc-code-paste";
+const attributionText = "Created with PasteKit";
 
 type DocumentPalette = {
   articleBackground: string;

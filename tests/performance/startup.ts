@@ -17,7 +17,7 @@ try {
       const stages = Object.fromEntries(
         performance
           .getEntriesByType("measure")
-          .filter((entry) => entry.name.startsWith("dc-code-paste:"))
+          .filter((entry) => entry.name.startsWith("pastekit:"))
           .map(({ name, duration }) => [name, Math.round(duration)]),
       );
       return {
@@ -32,7 +32,7 @@ try {
     await page.getByRole("button", { name: "미리보기", exact: true }).click();
     await page.locator(".preview-surface table").first().waitFor();
     const previewMs = await page.evaluate(
-      () => performance.getEntriesByName("dc-code-paste:first-preview").at(-1)?.duration,
+      () => performance.getEntriesByName("pastekit:first-preview").at(-1)?.duration,
     );
     samples.push({
       ...startup,

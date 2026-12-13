@@ -91,7 +91,7 @@ export function buildLlmAuthoringMessages(authoringPrompt: string, userPrompt: s
     system: [
       authoringPrompt.trim(),
       "",
-      "위 규칙을 우선 적용해서 dc-code-paste Markdown 본문만 작성해라.",
+      "위 규칙을 우선 적용해서 PasteKit Markdown 본문만 작성해라.",
       "인사말, 확인 질문, 코드펜스 바깥 설명, 사족은 출력하지 마라.",
       "응답 전체가 Markdown 입력창에 바로 들어갈 수 있어야 한다.",
     ].join("\n"),
@@ -243,7 +243,7 @@ async function requestOpenRouter(
       "Content-Type": "application/json",
       Authorization: `Bearer ${input.apiKey.trim()}`,
       "HTTP-Referer": input.siteUrl ?? "https://0disoft.github.io/pastekit/",
-      "X-Title": input.appTitle ?? "dc-code-paste",
+      "X-Title": input.appTitle ?? "PasteKit",
     },
     body: JSON.stringify({
       model,

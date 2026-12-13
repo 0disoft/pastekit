@@ -60,7 +60,7 @@ function fixture(): BackupContents {
 }
 
 async function openStorage(page: Page) {
-  await expect(page.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+  await expect(page.locator(".article-editor")).toContainText("PasteKit");
   await page.getByRole("button", { name: "더보기 메뉴", exact: true }).click();
   await page.getByRole("menuitem", { name: "저장함", exact: true }).click();
   return page.getByRole("region", { name: "작업 공간 백업", exact: true });
@@ -161,7 +161,7 @@ test("moves selected drafts, individual history and presets into a second browse
     });
     const history = (await readWorkspaceRecord(target, "history", moved.id)) as { name: string }[];
     expect(history.map(({ name }) => name)).toEqual(["가져갈 기록"]);
-    await expect(target.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(target.locator(".article-editor")).toContainText("PasteKit");
     await expect(target.getByRole("region", { name: "프리셋", exact: true })).toContainText(
       "가져갈 프리셋",
     );

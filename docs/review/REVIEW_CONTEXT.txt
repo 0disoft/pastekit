@@ -1,4 +1,4 @@
-dc-code-paste — 외부 AI 리뷰 안내
+PasteKit — 외부 AI 리뷰 안내
 
 제품 목표
 DCInside 글쓰기 화면에 붙여넣을 리치 텍스트 HTML을 만드는 정적 웹 도구다.

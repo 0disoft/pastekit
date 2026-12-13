@@ -22,7 +22,7 @@ for (const mobile of [false, true]) {
       });
       await page.goto("./");
       const editor = page.locator(".article-editor");
-      await expect(editor).toContainText("DC-CODE-PASTE");
+      await expect(editor).toContainText("PasteKit");
       await expect.poll(() => readWorkspaceRaw(page, "content")).not.toBeNull();
       const snapshot = (await readActiveDraft(page))!;
       snapshot.document = {

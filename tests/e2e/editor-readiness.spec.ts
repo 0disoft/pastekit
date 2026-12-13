@@ -43,7 +43,7 @@ test(
       releaseExtensions();
     }
     await expect(surface).toHaveAttribute("aria-busy", "false");
-    await expect(surface.locator(".article-editor")).toContainText("DC-CODE-PASTE");
+    await expect(surface.locator(".article-editor")).toContainText("PasteKit");
   },
 );
 
@@ -66,7 +66,7 @@ for (const mobile of [false, true]) {
       includeHidden: true,
     });
     // The constructor has rendered content, but create has not run yet.
-    await expect(editor).toContainText("DC-CODE-PASTE");
+    await expect(editor).toContainText("PasteKit");
     await expect(surface).toHaveAttribute("aria-busy", "true");
     await expect(surface).toHaveAttribute("inert", "");
     await expect(page.getByRole("button", { name: "디씨 복사", exact: true })).toBeDisabled();
